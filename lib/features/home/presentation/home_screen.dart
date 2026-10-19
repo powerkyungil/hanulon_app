@@ -499,7 +499,12 @@ class _NextBossCard extends StatelessWidget {
     );
     final imminent = remaining <= const Duration(minutes: 10);
     final countdownColor = imminent ? palette.warning : palette.primaryText;
+    final isTarget = overview.isParticipationTarget(schedule);
     final participantCount = overview.participantsFor(schedule).length;
+    // Over an hour out, the countdown steps down so the boss name leads.
+    final countdownStyle = remaining >= const Duration(hours: 1)
+        ? AppTextStyles.sectionTitle
+        : AppTextStyles.display;
 
     return AppHeroCard(
       child: Column(
@@ -520,12 +525,13 @@ class _NextBossCard extends StatelessWidget {
                 backgroundColor: colors.$2,
               ),
               const Spacer(),
-              Text(
-                '$participantCount명 참여 중',
-                style: AppTextStyles.label.copyWith(
-                  color: scheme.onSurfaceVariant,
+              if (isTarget)
+                Text(
+                  '$participantCount명 참여 중',
+                  style: AppTextStyles.label.copyWith(
+                    color: scheme.onSurfaceVariant,
+                  ),
                 ),
-              ),
             ],
           ),
           const SizedBox(height: AppSpacing.space3),
@@ -570,7 +576,7 @@ class _NextBossCard extends StatelessWidget {
                     ),
                     Text(
                       countdownLabel(remaining),
-                      style: AppTextStyles.display.copyWith(
+                      style: countdownStyle.copyWith(
                         color: countdownColor,
                         fontFeatures: const <FontFeature>[
                           FontFeature.tabularFigures(),
@@ -586,12 +592,16 @@ class _NextBossCard extends StatelessWidget {
           Row(
             children: <Widget>[
               Expanded(child: _primaryAction(context)),
-              const SizedBox(width: AppSpacing.space2),
-              AppButton(
-                label: '일정',
-                variant: AppButtonVariant.secondary,
-                onPressed: () => context.go('/schedule'),
-              ),
+              // A second button only when the main one does something other
+              // than opening the schedule.
+              if (canJoin && !joined) ...<Widget>[
+                const SizedBox(width: AppSpacing.space2),
+                AppButton(
+                  label: '일정',
+                  variant: AppButtonVariant.secondary,
+                  onPressed: () => context.go('/schedule'),
+                ),
+              ],
             ],
           ),
         ],
