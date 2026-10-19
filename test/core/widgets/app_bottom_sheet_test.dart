@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:odin_guild_app/app/theme/app_theme.dart';
+import 'package:odin_guild_app/app/theme/app_theme_palette.dart';
 import 'package:odin_guild_app/core/widgets/app_bottom_sheet.dart';
 
 void main() {
-  testWidgets('탭 안에서 연 바텀시트도 하단 탭을 덮고 기존 버튼 색상을 유지한다', (tester) async {
+  testWidgets('탭 안에서 연 바텀시트도 하단 탭을 덮고 primaryText 버튼 색상을 사용한다', (tester) async {
     await tester.pumpWidget(
       MaterialApp(
         theme: AppTheme.sandGold,
@@ -50,6 +51,9 @@ void main() {
       context,
     ).textButtonTheme.style!.foregroundColor!.resolve(<WidgetState>{});
     expect(button.onPressed, isNotNull);
-    expect(foreground, AppTheme.sandGold.colorScheme.primary);
+    expect(
+      foreground,
+      AppTheme.sandGold.extension<AppThemePalette>()!.primaryText,
+    );
   });
 }

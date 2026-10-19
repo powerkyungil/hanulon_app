@@ -129,7 +129,7 @@ class _BossVoteScreenState extends ConsumerState<BossVoteScreen> {
           AppSpacing.screenHorizontal,
           AppSpacing.space2,
           AppSpacing.screenHorizontal,
-          AppSpacing.bottomNavigationClearance,
+          AppSpacing.floatingNavigationClearance,
         ),
         children: <Widget>[
           SegmentedButton<_VoteDay>(

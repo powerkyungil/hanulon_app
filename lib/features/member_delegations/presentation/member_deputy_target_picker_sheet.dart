@@ -275,7 +275,7 @@ class _MemberDeputyTargetPickerSheetState
                               entry.character.isAlternate
                                   ? Icons.person_add_alt_1_outlined
                                   : Icons.person_outline_rounded,
-                              color: Theme.of(context).colorScheme.primary,
+                              color: context.appPalette.primaryText,
                             ),
                             const SizedBox(width: AppSpacing.space3),
                             Expanded(
@@ -307,7 +307,7 @@ class _MemberDeputyTargetPickerSheetState
                               Text(
                                 '사용 중',
                                 style: AppTextStyles.caption.copyWith(
-                                  color: Theme.of(context).colorScheme.primary,
+                                  color: context.appPalette.primaryText,
                                   fontWeight: FontWeight.w600,
                                 ),
                               )

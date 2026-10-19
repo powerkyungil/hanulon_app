@@ -280,16 +280,18 @@ abstract final class AppTheme {
         errorStyle: AppTextStyles.caption.copyWith(color: scheme.error),
       ),
       navigationBarTheme: NavigationBarThemeData(
-        backgroundColor: palette.surface,
+        backgroundColor: palette.surface.withValues(
+          alpha: palette.isDark ? 0.60 : 0.50,
+        ),
         indicatorColor: palette.primarySoft,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
-        height: 68,
+        height: 64,
         labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
         labelTextStyle: WidgetStateProperty.resolveWith((states) {
           return AppTextStyles.caption.copyWith(
             color: states.contains(WidgetState.selected)
-                ? palette.primaryText
+                ? scheme.primary
                 : scheme.onSurfaceVariant,
             fontWeight: states.contains(WidgetState.selected)
                 ? FontWeight.w700
@@ -299,7 +301,7 @@ abstract final class AppTheme {
         iconTheme: WidgetStateProperty.resolveWith((states) {
           return IconThemeData(
             color: states.contains(WidgetState.selected)
-                ? palette.primaryText
+                ? scheme.primary
                 : scheme.onSurfaceVariant,
             size: 22,
           );
@@ -363,20 +365,6 @@ abstract final class AppTheme {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(5)),
       ),
       progressIndicatorTheme: ProgressIndicatorThemeData(color: scheme.primary),
-    );
-  }
-
-  /// Theme for modal bottom sheets. Sheets keep their original look, so text
-  /// buttons and selected segments use `primary` as foreground there.
-  static ThemeData bottomSheetTheme(ThemeData base) {
-    final palette = base.extension<AppThemePalette>()!;
-    return base.copyWith(
-      textButtonTheme: _textButtonTheme(base.colorScheme.primary),
-      segmentedButtonTheme: _segmentedButtonTheme(
-        base.colorScheme,
-        palette,
-        base.colorScheme.primary,
-      ),
     );
   }
 

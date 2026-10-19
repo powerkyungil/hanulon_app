@@ -1248,9 +1248,7 @@ class _ItemMembersSheetState extends ConsumerState<_ItemMembersSheet> {
                         leading: CircleAvatar(
                           radius: 19,
                           backgroundColor: context.appPalette.primarySoft,
-                          foregroundColor: Theme.of(
-                            context,
-                          ).colorScheme.primary,
+                          foregroundColor: context.appPalette.primaryText,
                           child: Text(
                             '$guildRank',
                             style: AppTextStyles.label.copyWith(
@@ -1272,7 +1270,7 @@ class _ItemMembersSheetState extends ConsumerState<_ItemMembersSheet> {
                               Text(
                                 '1순위',
                                 style: AppTextStyles.caption.copyWith(
-                                  color: Theme.of(context).colorScheme.primary,
+                                  color: context.appPalette.primaryText,
                                   fontWeight: FontWeight.w700,
                                 ),
                               ),

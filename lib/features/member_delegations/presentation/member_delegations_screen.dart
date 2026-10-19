@@ -93,7 +93,7 @@ class _MemberDelegationsScreenState
           AppSpacing.screenHorizontal,
           AppSpacing.space2,
           AppSpacing.screenHorizontal,
-          AppSpacing.bottomNavigationClearance,
+          AppSpacing.floatingNavigationClearance,
         ),
         children: <Widget>[
           AppCard(

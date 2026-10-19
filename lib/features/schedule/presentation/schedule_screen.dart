@@ -429,7 +429,7 @@ class _ScheduleScreenState extends ConsumerState<ScheduleScreen>
               ),
             ),
           const SliverToBoxAdapter(
-            child: SizedBox(height: AppSpacing.bottomNavigationClearance),
+            child: SizedBox(height: AppSpacing.floatingNavigationClearance),
           ),
         ],
       ),

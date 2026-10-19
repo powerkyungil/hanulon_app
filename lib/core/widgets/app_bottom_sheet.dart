@@ -1,12 +1,7 @@
 import 'package:flutter/material.dart';
 
-import '../../app/theme/app_theme.dart';
-
-/// Opens a modal bottom sheet over the whole app, bottom navigation included,
-/// with the sheet's original button colors.
-///
-/// Feature screens live inside the bottom navigation shell, so sheets go to
-/// the root navigator to keep their full-screen layout.
+/// Opens a modal bottom sheet on the root navigator so it covers the floating
+/// bottom navigation instead of sliding under it.
 Future<T?> showAppBottomSheet<T>({
   required BuildContext context,
   required WidgetBuilder builder,
@@ -20,9 +15,6 @@ Future<T?> showAppBottomSheet<T>({
     isScrollControlled: isScrollControlled,
     useSafeArea: useSafeArea,
     showDragHandle: showDragHandle,
-    builder: (sheetContext) => Theme(
-      data: AppTheme.bottomSheetTheme(Theme.of(sheetContext)),
-      child: Builder(builder: builder),
-    ),
+    builder: builder,
   );
 }

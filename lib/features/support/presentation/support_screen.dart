@@ -1039,7 +1039,7 @@ class _ApplicantRow extends StatelessWidget {
                         Text(
                           '나',
                           style: AppTextStyles.caption.copyWith(
-                            color: Theme.of(context).colorScheme.primary,
+                            color: context.appPalette.primaryText,
                           ),
                         ),
                       ],
@@ -1073,7 +1073,7 @@ class _ApplicantRow extends StatelessWidget {
                       _CompactMetric(
                         label: '전투력',
                         value: _number(application.combatPower),
-                        valueColor: Theme.of(context).colorScheme.primary,
+                        valueColor: context.appPalette.primaryText,
                       ),
                     ],
                   ),
@@ -1241,7 +1241,7 @@ class _SupportRequestSheetState extends State<_SupportRequestSheet> {
                   children: <Widget>[
                     Icon(
                       Icons.switch_account_rounded,
-                      color: Theme.of(context).colorScheme.primary,
+                      color: context.appPalette.primaryText,
                     ),
                     const SizedBox(width: AppSpacing.space2),
                     Expanded(

@@ -246,8 +246,6 @@ flowchart TD
 
 웹의 메뉴 카드 전체를 홈에 그대로 나열하지 않고, 모바일에서는 핵심 기능을 우선 노출한다. 운영진에게만 관리 버튼과 설정 진입점을 추가로 보여준다.
 
-기능 화면 route는 `StatefulShellRoute`의 branch 안에 경로를 바꾸지 않고 추가 root route로 둔다. `/schedule/create`는 일정 branch에, `/notices`·`/support`·`/collections`·`/content-groups`·`/siege`·`/members`·`/profile`·`/settings`·`/deputy-accounts`·`/member-delegations`는 더보기 branch에 둔다. 다른 탭에서 `push`해도 하단 탭은 유지되고, 뒤로가기는 출발한 화면으로 돌아간다. 인증 흐름(`/login`, `/register`, `/deputy-login`, `/deputy/characters`)만 셸 밖에 둔다.
-
 ## 5. 화면 및 기능 구성
 
 ### 5.1 로그인·가입

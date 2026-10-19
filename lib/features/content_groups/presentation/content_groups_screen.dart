@@ -903,9 +903,7 @@ class _GroupMembersSheetState extends ConsumerState<_GroupMembersSheet> {
                               leading: CircleAvatar(
                                 radius: 19,
                                 backgroundColor: context.appPalette.primarySoft,
-                                foregroundColor: Theme.of(
-                                  context,
-                                ).colorScheme.primary,
+                                foregroundColor: context.appPalette.primaryText,
                                 child: Text('${index + 1}'),
                               ),
                               title: Text(

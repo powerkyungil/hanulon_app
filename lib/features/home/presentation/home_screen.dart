@@ -118,7 +118,7 @@ class HomeScreen extends ConsumerWidget {
               AppSpacing.screenHorizontal,
               AppSpacing.space5,
               AppSpacing.screenHorizontal,
-              AppSpacing.bottomNavigationClearance,
+              AppSpacing.floatingNavigationClearance,
             ),
             children: <Widget>[
               _HomeHeader(
