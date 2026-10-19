@@ -90,6 +90,9 @@ class _DeputyCharacterSelectionScreenState
     Session session,
     AppThemePalette palette,
   ) {
+    final displayNickname = session.nickname.trim().isEmpty
+        ? '부주 회원'
+        : session.nickname.trim();
     if (characters.isEmpty) {
       return const EmptyView(
         title: '선택 가능한 캐릭터가 없어요',
@@ -110,7 +113,7 @@ class _DeputyCharacterSelectionScreenState
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
               Text(
-                '${session.nickname.isEmpty ? session.username : session.nickname}님, 어떤 캐릭터로 참여할까요?',
+                '$displayNickname님, 어떤 캐릭터로 참여할까요?',
                 style: AppTextStyles.sectionTitle,
               ),
               const SizedBox(height: AppSpacing.space2),
@@ -316,7 +319,9 @@ class _CharacterCard extends StatelessWidget {
                 character.isAlternate
                     ? Icons.person_add_alt_1_rounded
                     : Icons.person_rounded,
-                color: selected ? scheme.primary : scheme.onSurfaceVariant,
+                color: selected
+                    ? context.appPalette.primaryText
+                    : scheme.onSurfaceVariant,
               ),
             ),
           ),
@@ -335,7 +340,7 @@ class _CharacterCard extends StatelessWidget {
                     ),
                     StatusTag(
                       label: character.typeLabel,
-                      foregroundColor: scheme.primary,
+                      foregroundColor: context.appPalette.primaryText,
                       backgroundColor: palette.primarySoft,
                     ),
                   ],
@@ -365,7 +370,9 @@ class _CharacterCard extends StatelessWidget {
                   selected
                       ? Icons.check_circle_rounded
                       : Icons.chevron_right_rounded,
-                  color: selected ? scheme.primary : scheme.onSurfaceVariant,
+                  color: selected
+                      ? context.appPalette.primaryText
+                      : scheme.onSurfaceVariant,
                 ),
         ],
       ),

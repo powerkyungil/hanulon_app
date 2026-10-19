@@ -16,6 +16,7 @@ import '../../../core/permissions/deputy_permission.dart';
 import '../../../core/permissions/role_guard.dart';
 import '../../../core/time/seoul_datetime.dart';
 import '../../../core/time/server_clock.dart';
+import '../../../core/widgets/app_button.dart';
 import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/app_hero_card.dart';
 import '../../../core/widgets/confirm_dialog.dart';
@@ -30,6 +31,7 @@ import '../application/schedule_alert_service.dart';
 import '../application/schedule_controller.dart';
 import '../domain/boss_schedule.dart';
 import '../domain/schedule_overview.dart';
+import 'schedule_formatting.dart';
 
 class ScheduleScreen extends ConsumerStatefulWidget {
   const ScheduleScreen({
@@ -175,11 +177,12 @@ class _ScheduleScreenState extends ConsumerState<ScheduleScreen>
       session,
       selectedCharacterKey,
     );
-    final targetNickname = session?.isDeputy == true
+    final targetNickname = session?.isDelegated == true
         ? session?.activeCharacter?.displayName ?? session?.nickname ?? ''
         : selectedCharacterName ?? session?.nickname ?? '';
     final role = session?.role ?? UserRole.unknown;
-    final canOperateSchedules = RoleGuard.canOperateSchedules(role);
+    final canOperateSchedules =
+        session?.isMemberDeputy != true && RoleGuard.canOperateSchedules(role);
     final canManageSchedules = RoleGuard.canManageOperations(role);
 
     ref.listen(scheduleControllerProvider, (previous, next) {
@@ -187,13 +190,18 @@ class _ScheduleScreenState extends ConsumerState<ScheduleScreen>
       if (error is ApiException &&
           error.type == ApiErrorType.unauthorized &&
           context.mounted) {
-        context.go('/login');
+        if (ref.read(memberDeputySessionNoticeProvider) != null ||
+            ref.read(authControllerProvider).value?.isMemberDeputy == true) {
+          context.go('/home');
+        } else {
+          context.go('/login');
+        }
       }
     });
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('보스 스케줄'),
+        title: const Text('보스 일정'),
         actions: <Widget>[
           IconButton(
             tooltip: _voiceEnabled ? '음성 알림 켜짐' : '음성 알림 꺼짐',
@@ -205,10 +213,23 @@ class _ScheduleScreenState extends ConsumerState<ScheduleScreen>
             ),
           ),
           if (canOperateSchedules)
-            IconButton(
-              tooltip: '보스 시간 입력',
-              onPressed: () => context.push('/schedule/create'),
-              icon: const Icon(Icons.add_rounded),
+            Tooltip(
+              message: '보스 시간 입력',
+              child: FilledButton.tonal(
+                onPressed: () => context.push('/schedule/create'),
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size(56, 40),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.space3,
+                  ),
+                  backgroundColor: context.appPalette.primarySoft,
+                  foregroundColor: context.appPalette.primaryText,
+                  textStyle: AppTextStyles.label.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                child: const Text('등록'),
+              ),
             ),
           if (canManageSchedules)
             PopupMenuButton<String>(
@@ -315,94 +336,12 @@ class _ScheduleScreenState extends ConsumerState<ScheduleScreen>
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
-                  AppCard(
-                    emphasized: true,
-                    child: Row(
-                      children: <Widget>[
-                        DecoratedBox(
-                          decoration: BoxDecoration(
-                            color: palette.primarySoft,
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          child: Padding(
-                            padding: const EdgeInsets.all(10),
-                            child: Icon(
-                              Icons.schedule_rounded,
-                              color: scheme.primary,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: AppSpacing.space3),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: <Widget>[
-                              Text('현재 서버 시간', style: AppTextStyles.caption),
-                              Text(
-                                DateFormat(
-                                  'HH:mm:ss',
-                                ).format(ref.read(serverClockProvider).now()),
-                                style: AppTextStyles.sectionTitle.copyWith(
-                                  fontFeatures: const <FontFeature>[
-                                    FontFeature.tabularFigures(),
-                                  ],
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.end,
-                          children: <Widget>[
-                            Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: <Widget>[
-                                Container(
-                                  width: 7,
-                                  height: 7,
-                                  decoration: BoxDecoration(
-                                    color: palette.success,
-                                    shape: BoxShape.circle,
-                                  ),
-                                ),
-                                const SizedBox(width: 5),
-                                Text('자동 동기화', style: AppTextStyles.caption),
-                              ],
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              '30초마다 갱신',
-                              style: AppTextStyles.caption.copyWith(
-                                color: scheme.onSurfaceVariant,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
+                  _SyncStatusBar(
+                    serverTime: ref.read(serverClockProvider).now(),
+                    compactView: _compactView,
+                    onToggleCompact: _toggleCompactView,
                   ),
-                  const SizedBox(height: AppSpacing.space4),
-                  Row(
-                    children: <Widget>[
-                      Expanded(
-                        child: Text(
-                          '공유된 목록 ${schedules.length}건',
-                          style: AppTextStyles.bodyStrong,
-                        ),
-                      ),
-                      TextButton.icon(
-                        onPressed: _toggleCompactView,
-                        icon: Icon(
-                          _compactView
-                              ? Icons.view_agenda_outlined
-                              : Icons.view_headline_rounded,
-                          size: 18,
-                        ),
-                        label: Text(_compactView ? '상세히' : '간략히'),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: AppSpacing.space2),
+                  const SizedBox(height: AppSpacing.space3),
                   SingleChildScrollView(
                     scrollDirection: Axis.horizontal,
                     child: Row(
@@ -422,9 +361,22 @@ class _ScheduleScreenState extends ConsumerState<ScheduleScreen>
                                     : _selectedTypes.remove(type);
                               });
                             },
-                            showCheckmark: false,
+                            showCheckmark: true,
+                            checkmarkColor: palette.primaryText,
                             selectedColor: palette.primarySoft,
-                            side: BorderSide.none,
+                            labelStyle: AppTextStyles.label.copyWith(
+                              color: selected
+                                  ? palette.primaryText
+                                  : scheme.onSurfaceVariant,
+                              fontWeight: selected
+                                  ? FontWeight.w600
+                                  : FontWeight.w500,
+                            ),
+                            side: BorderSide(
+                              color: selected
+                                  ? palette.primaryText
+                                  : palette.cardBorder,
+                            ),
                           ),
                         );
                       }).toList(),
@@ -476,7 +428,7 @@ class _ScheduleScreenState extends ConsumerState<ScheduleScreen>
               ),
             ),
           const SliverToBoxAdapter(
-            child: SizedBox(height: AppSpacing.floatingNavigationClearance),
+            child: SizedBox(height: AppSpacing.bottomNavigationClearance),
           ),
         ],
       ),
@@ -553,17 +505,33 @@ class _ScheduleScreenState extends ConsumerState<ScheduleScreen>
   }) {
     final rows = <Widget>[];
     String? lastDate;
+    final todayLabel = DateFormat(
+      'M월 d일 EEEE',
+      'ko_KR',
+    ).format(SeoulDateTime.fromEpochMilliseconds(now));
     for (var index = 0; index < schedules.length; index++) {
       final schedule = schedules[index];
       final date = DateFormat(
         'M월 d일 EEEE',
         'ko_KR',
       ).format(SeoulDateTime.fromEpochMilliseconds(schedule.spawnTime));
-      if (_compactView && date != lastDate) {
+      if (date != lastDate) {
         rows.add(
           Padding(
-            padding: const EdgeInsets.fromLTRB(4, AppSpacing.space3, 4, 10),
-            child: Text(date, style: AppTextStyles.label),
+            padding: EdgeInsets.only(
+              top: lastDate == null ? 0 : AppSpacing.space3,
+              bottom: AppSpacing.space2,
+            ),
+            child: Semantics(
+              header: true,
+              child: Text(
+                date == todayLabel ? '오늘 · $date' : date,
+                style: AppTextStyles.label.copyWith(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
           ),
         );
         lastDate = date;
@@ -579,7 +547,6 @@ class _ScheduleScreenState extends ConsumerState<ScheduleScreen>
           now: now,
           compact: _compactView,
           emphasized: identical(schedule, nextSchedule),
-          canOperateSchedules: canOperateSchedules,
           onOpen: () => _showActions(
             schedule,
             overview,
@@ -591,9 +558,6 @@ class _ScheduleScreenState extends ConsumerState<ScheduleScreen>
           onParticipate: () => _participate(schedule),
           onParticipants: () =>
               _showParticipants(schedule, overview.participantsFor(schedule)),
-          onCut: () => _cut(schedule),
-          onMung: () => _mung(schedule),
-          onDelete: () => _deleteSchedule(schedule),
         ),
       );
       if (index < schedules.length - 1) {
@@ -614,6 +578,8 @@ class _ScheduleScreenState extends ConsumerState<ScheduleScreen>
           .read(scheduleControllerProvider.notifier)
           .toggleParticipation(schedule),
       '참여로 표시했습니다.',
+      messageForResult: (result) =>
+          result == false ? '참여를 취소했습니다.' : '참여로 표시했습니다.',
     );
   }
 
@@ -785,14 +751,16 @@ class _ScheduleScreenState extends ConsumerState<ScheduleScreen>
 
   Future<void> _runAction(
     Future<Object?> Function() action,
-    String successMessage,
-  ) async {
+    String successMessage, {
+    String Function(Object? result)? messageForResult,
+  }) async {
     try {
-      await action();
+      final result = await action();
       if (!mounted) return;
+      final message = messageForResult?.call(result) ?? successMessage;
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(SnackBar(content: Text(successMessage)));
+      ).showSnackBar(SnackBar(content: Text(message)));
     } catch (error) {
       if (!mounted) return;
       if (isDeputyCharacterRequired(error)) {
@@ -850,13 +818,9 @@ class _ScheduleCard extends StatelessWidget {
     required this.now,
     required this.compact,
     required this.emphasized,
-    required this.canOperateSchedules,
     required this.onOpen,
     required this.onParticipate,
     required this.onParticipants,
-    required this.onCut,
-    required this.onMung,
-    required this.onDelete,
     super.key,
   });
 
@@ -868,18 +832,12 @@ class _ScheduleCard extends StatelessWidget {
   final int now;
   final bool compact;
   final bool emphasized;
-  final bool canOperateSchedules;
   final VoidCallback onOpen;
   final VoidCallback onParticipate;
   final VoidCallback onParticipants;
-  final VoidCallback onCut;
-  final VoidCallback onMung;
-  final VoidCallback onDelete;
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final palette = context.appPalette;
     final participants = overview.participantsFor(schedule);
     final joined = overview.isJoined(
       schedule,
@@ -890,76 +848,7 @@ class _ScheduleCard extends StatelessWidget {
     final isTarget = overview.isParticipationTarget(schedule);
     final closed = overview.closedVoteKeys.contains(schedule.voteKey);
     final isPast = schedule.spawnTime <= now;
-    final colors = _tagColors(context, schedule.type);
-    final remaining = schedule.spawnTime - now;
-
-    final content = Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: <Widget>[
-        if (emphasized)
-          _buildNextHeader(scheme, palette, colors)
-        else
-          _buildRegularHeader(scheme, palette, colors, isPast),
-        SizedBox(
-          height: emphasized
-              ? AppSpacing.space6
-              : compact
-              ? AppSpacing.space2
-              : AppSpacing.space3,
-        ),
-        if (emphasized)
-          _buildNextDetails(scheme, palette, remaining)
-        else
-          _buildRegularDetails(scheme, palette, isPast, remaining),
-        if (!compact && (isTarget || canOperateSchedules)) ...<Widget>[
-          const SizedBox(height: AppSpacing.space3),
-          Wrap(
-            spacing: AppSpacing.space2,
-            runSpacing: AppSpacing.space2,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: <Widget>[
-              if (isTarget && joined)
-                _SmallAction(
-                  label: '참여목록 ${participants.length}',
-                  icon: Icons.groups_2_outlined,
-                  onPressed: onParticipants,
-                )
-              else if (isTarget && !closed)
-                _SmallAction(
-                  label: '참여',
-                  icon: Icons.check_circle_outline_rounded,
-                  highlighted: true,
-                  onPressed: onParticipate,
-                )
-              else if (isTarget)
-                Text('참여마감', style: AppTextStyles.caption),
-              if (canOperateSchedules && !schedule.isFixed)
-                _SmallAction(
-                  label: schedule.type == '침공' ? '종료' : '컷',
-                  icon: Icons.done_rounded,
-                  onPressed: onCut,
-                ),
-              if (canOperateSchedules &&
-                  isPast &&
-                  schedule.type != '침공' &&
-                  !schedule.isFixed)
-                _SmallAction(
-                  label: '멍',
-                  icon: Icons.refresh_rounded,
-                  onPressed: onMung,
-                ),
-              if (canOperateSchedules && schedule.id != null)
-                IconButton(
-                  visualDensity: VisualDensity.compact,
-                  tooltip: '삭제',
-                  onPressed: onDelete,
-                  icon: const Icon(Icons.close_rounded, size: 18),
-                ),
-            ],
-          ),
-        ],
-      ],
-    );
+    final remaining = Duration(milliseconds: schedule.spawnTime - now);
 
     if (emphasized) {
       return AppHeroCard(
@@ -967,320 +856,460 @@ class _ScheduleCard extends StatelessWidget {
           compact ? AppSpacing.space4 : AppSpacing.space5,
         ),
         onTap: onOpen,
-        child: content,
+        child: _buildNext(
+          context,
+          participants: participants,
+          joined: joined,
+          isTarget: isTarget,
+          closed: closed,
+          remaining: remaining,
+        ),
       );
     }
     return AppCard(
-      padding: EdgeInsets.all(compact ? AppSpacing.space3 : AppSpacing.space4),
+      padding: EdgeInsets.symmetric(
+        horizontal: AppSpacing.space4,
+        vertical: compact ? AppSpacing.space3 : AppSpacing.space3 + 2,
+      ),
       onTap: onOpen,
-      child: content,
+      child: _buildRow(
+        context,
+        participants: participants,
+        joined: joined,
+        isTarget: isTarget,
+        closed: closed,
+        isPast: isPast,
+        remaining: remaining,
+      ),
     );
   }
 
-  Widget _buildNextHeader(
-    ColorScheme scheme,
-    AppThemePalette palette,
-    (Color, Color) colors,
-  ) {
-    return Row(
+  Widget _buildNext(
+    BuildContext context, {
+    required List<String> participants,
+    required bool joined,
+    required bool isTarget,
+    required bool closed,
+    required Duration remaining,
+  }) {
+    final scheme = Theme.of(context).colorScheme;
+    final palette = context.appPalette;
+    final imminent = remaining <= const Duration(minutes: 10);
+    final countdownColor = imminent ? palette.warning : palette.primaryText;
+    final (period, time) = _clockParts(schedule.spawnTime, now);
+
+    return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
-        DecoratedBox(
-          key: ValueKey<String>('schedule-next-icon-${schedule.voteKey}'),
-          decoration: BoxDecoration(
-            color: scheme.primary.withValues(
-              alpha: palette.isDark ? 0.2 : 0.12,
-            ),
-            shape: BoxShape.circle,
-          ),
-          child: Padding(
-            padding: EdgeInsets.all(AppSpacing.space2),
-            child: Icon(Icons.bolt_rounded, size: 18, color: scheme.primary),
-          ),
-        ),
-        const SizedBox(width: AppSpacing.space2),
-        _buildTypeBadges(palette, colors),
-        const Spacer(),
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.end,
+        Row(
           children: <Widget>[
             Text(
               'NEXT',
-              textAlign: TextAlign.end,
-              style: AppTextStyles.bodyStrong.copyWith(
-                color: scheme.primary,
-                letterSpacing: 1.1,
+              key: ValueKey<String>('schedule-next-label-${schedule.voteKey}'),
+              style: AppTextStyles.label.copyWith(
+                color: palette.primaryText,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 1,
               ),
             ),
-            const SizedBox(height: AppSpacing.space1),
+            const SizedBox(width: AppSpacing.space2),
+            _typeTag(palette),
+            if (schedule.isMung) ...<Widget>[
+              const SizedBox(width: AppSpacing.space1),
+              _mungTag(palette),
+            ],
+            const Spacer(),
             Text(
-              '가장 가까운 출현 일정',
-              textAlign: TextAlign.end,
-              style: AppTextStyles.caption.copyWith(
+              '$period $time',
+              style: AppTextStyles.label.copyWith(
                 color: scheme.onSurfaceVariant,
+                fontFeatures: const <FontFeature>[FontFeature.tabularFigures()],
               ),
             ),
+          ],
+        ),
+        SizedBox(height: compact ? AppSpacing.space2 : AppSpacing.space3),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: <Widget>[
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Text(
+                    schedule.boss,
+                    key: ValueKey<String>('schedule-boss-${schedule.voteKey}'),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTextStyles.display,
+                  ),
+                  if (!compact)
+                    Text(
+                      isTarget
+                          ? '${schedule.region} · ${participants.length}명 참여'
+                          : schedule.region,
+                      style: AppTextStyles.label.copyWith(
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            const SizedBox(width: AppSpacing.space3),
+            Semantics(
+              label: '출현까지 ${remainingSemanticsLabel(remaining)}',
+              excludeSemantics: true,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: <Widget>[
+                  Text(
+                    imminent ? '10분 이내' : '출현까지',
+                    style: AppTextStyles.caption.copyWith(
+                      color: imminent
+                          ? palette.warning
+                          : scheme.onSurfaceVariant,
+                      fontWeight: imminent ? FontWeight.w600 : null,
+                    ),
+                  ),
+                  Text(
+                    countdownLabel(remaining),
+                    style: AppTextStyles.display.copyWith(
+                      color: countdownColor,
+                      fontFeatures: const <FontFeature>[
+                        FontFeature.tabularFigures(),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+        if (!compact) ...<Widget>[
+          const SizedBox(height: AppSpacing.space4),
+          Row(
+            children: <Widget>[
+              Expanded(
+                child: _nextPrimaryAction(
+                  context,
+                  joined: joined,
+                  isTarget: isTarget,
+                  closed: closed,
+                ),
+              ),
+              const SizedBox(width: AppSpacing.space2),
+              IconButton.filledTonal(
+                tooltip: '더보기',
+                onPressed: onOpen,
+                style: IconButton.styleFrom(
+                  minimumSize: const Size(52, 52),
+                  backgroundColor: palette.surfaceSubtle,
+                  foregroundColor: scheme.onSurface,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(AppRadii.control),
+                  ),
+                ),
+                icon: const Icon(Icons.more_horiz_rounded),
+              ),
+            ],
+          ),
+        ],
+      ],
+    );
+  }
+
+  Widget _nextPrimaryAction(
+    BuildContext context, {
+    required bool joined,
+    required bool isTarget,
+    required bool closed,
+  }) {
+    final palette = context.appPalette;
+    if (isTarget && joined) {
+      return FilledButton.icon(
+        onPressed: onParticipants,
+        style: FilledButton.styleFrom(
+          backgroundColor: palette.successSoft,
+          foregroundColor: palette.success,
+        ),
+        icon: const Icon(Icons.check_rounded, size: 20),
+        label: const Text('참여 완료'),
+      );
+    }
+    if (isTarget && !closed) {
+      return AppButton(label: '참여하기', onPressed: onParticipate, expand: true);
+    }
+    return AppButton(
+      label: isTarget ? '참여 마감' : '상세 보기',
+      variant: AppButtonVariant.secondary,
+      onPressed: isTarget ? null : onOpen,
+      expand: true,
+    );
+  }
+
+  Widget _buildRow(
+    BuildContext context, {
+    required List<String> participants,
+    required bool joined,
+    required bool isTarget,
+    required bool closed,
+    required bool isPast,
+    required Duration remaining,
+  }) {
+    final scheme = Theme.of(context).colorScheme;
+    final palette = context.appPalette;
+    final (period, time) = _clockParts(schedule.spawnTime, now);
+    final mutedColor = scheme.onSurfaceVariant;
+
+    return Row(
+      children: <Widget>[
+        SizedBox(
+          width: 64,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Text(
+                period,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppTextStyles.caption.copyWith(color: mutedColor),
+              ),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  time,
+                  maxLines: 1,
+                  style: AppTextStyles.cardTitle.copyWith(
+                    color: isPast ? mutedColor : scheme.onSurface,
+                    fontFeatures: const <FontFeature>[
+                      FontFeature.tabularFigures(),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(width: AppSpacing.space2),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Text(
+                schedule.boss,
+                key: ValueKey<String>('schedule-boss-${schedule.voteKey}'),
+                maxLines: compact ? 1 : 2,
+                overflow: TextOverflow.ellipsis,
+                style: AppTextStyles.cardTitle.copyWith(
+                  color: isPast ? mutedColor : scheme.onSurface,
+                ),
+              ),
+              const SizedBox(height: AppSpacing.space1),
+              Wrap(
+                spacing: AppSpacing.space1,
+                runSpacing: AppSpacing.space1,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: <Widget>[
+                  _typeTag(palette),
+                  if (isPast)
+                    StatusTag(
+                      label: '지남',
+                      foregroundColor: scheme.onSurfaceVariant,
+                      backgroundColor: palette.surfaceSubtle,
+                    ),
+                  if (schedule.isMung) _mungTag(palette),
+                  if (!compact)
+                    Text(
+                      schedule.region,
+                      style: AppTextStyles.label.copyWith(color: mutedColor),
+                    ),
+                ],
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(width: AppSpacing.space2),
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: <Widget>[
+            if (isPast)
+              Text(
+                '+${_shortDuration(Duration(milliseconds: now - schedule.spawnTime))}',
+                style: AppTextStyles.label.copyWith(color: mutedColor),
+              )
+            else
+              Text(
+                _shortDuration(remaining),
+                style: AppTextStyles.bodyStrong.copyWith(
+                  color: remaining <= const Duration(minutes: 10)
+                      ? palette.warning
+                      : scheme.onSurface,
+                  fontFeatures: const <FontFeature>[
+                    FontFeature.tabularFigures(),
+                  ],
+                ),
+              ),
+            if (!compact && isTarget)
+              _participationStatus(
+                palette,
+                scheme,
+                joined: joined,
+                closed: closed,
+                count: participants.length,
+              ),
           ],
         ),
       ],
     );
   }
 
-  Widget _buildRegularHeader(
-    ColorScheme scheme,
+  Widget _participationStatus(
     AppThemePalette palette,
-    (Color, Color) colors,
-    bool isPast,
-  ) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: <Widget>[
-        Expanded(child: _buildTypeBadges(palette, colors, isPast: isPast)),
-        const SizedBox(width: AppSpacing.space2),
-        Flexible(
-          child: Text(
-            _timeLabel(schedule.spawnTime, now),
-            textAlign: TextAlign.end,
-            style: AppTextStyles.bodyStrong.copyWith(
-              color: scheme.onSurface,
-              fontFeatures: const <FontFeature>[FontFeature.tabularFigures()],
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildTypeBadges(
-    AppThemePalette palette,
-    (Color, Color) colors, {
-    bool isPast = false,
+    ColorScheme scheme, {
+    required bool joined,
+    required bool closed,
+    required int count,
   }) {
-    return Wrap(
-      spacing: AppSpacing.space1,
-      runSpacing: AppSpacing.space1,
-      crossAxisAlignment: WrapCrossAlignment.center,
-      children: <Widget>[
-        StatusTag(
-          key: ValueKey<String>('schedule-type-${schedule.voteKey}'),
-          label: schedule.type,
-          foregroundColor: colors.$1,
-          backgroundColor: colors.$2,
-        ),
-        if (isPast)
-          StatusTag(
-            label: '지난보스',
-            foregroundColor: palette.danger,
-            backgroundColor: palette.dangerSoft,
-          ),
-        if (schedule.isMung)
-          StatusTag(
-            label: '멍',
-            foregroundColor: palette.bossFixed,
-            backgroundColor: palette.bossFixedSoft,
-          ),
-      ],
-    );
-  }
-
-  Widget _buildNextDetails(
-    ColorScheme scheme,
-    AppThemePalette palette,
-    int remaining,
-  ) {
-    final countdownColor =
-        remaining <= const Duration(minutes: 5).inMilliseconds
-        ? palette.warning
-        : scheme.primary;
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: <Widget>[
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: <Widget>[
-              Text(
-                schedule.boss,
-                key: ValueKey<String>('schedule-boss-${schedule.voteKey}'),
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: AppTextStyles.display.copyWith(color: scheme.onSurface),
-              ),
-              const SizedBox(height: AppSpacing.space2),
-              Row(
-                children: <Widget>[
-                  Icon(
-                    Icons.schedule_rounded,
-                    size: 16,
-                    color: scheme.onSurfaceVariant,
-                  ),
-                  const SizedBox(width: AppSpacing.space1),
-                  Flexible(
-                    child: Text(
-                      compact
-                          ? _timeLabel(schedule.spawnTime, now)
-                          : '${_timeLabel(schedule.spawnTime, now)} · ${schedule.region}',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTextStyles.label.copyWith(
-                        color: scheme.onSurfaceVariant,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(width: AppSpacing.space3),
-        DecoratedBox(
-          decoration: BoxDecoration(
-            color: scheme.primary.withValues(
-              alpha: palette.isDark ? 0.18 : 0.1,
-            ),
-            borderRadius: BorderRadius.circular(AppRadii.control),
-          ),
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.space3,
-              AppSpacing.space2,
-              AppSpacing.space3,
-              AppSpacing.space2,
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: <Widget>[
-                Text(
-                  '출현까지',
-                  style: AppTextStyles.caption.copyWith(
-                    color: scheme.onSurfaceVariant,
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.space1),
-                Text(
-                  _countdownLabel(remaining),
-                  style: AppTextStyles.display.copyWith(color: countdownColor),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildRegularDetails(
-    ColorScheme scheme,
-    AppThemePalette palette,
-    bool isPast,
-    int remaining,
-  ) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: <Widget>[
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: <Widget>[
-              Text(
-                schedule.boss,
-                key: ValueKey<String>('schedule-boss-${schedule.voteKey}'),
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: AppTextStyles.cardTitle,
-              ),
-              if (!compact) ...<Widget>[
-                const SizedBox(height: 3),
-                Text(
-                  schedule.region,
-                  style: AppTextStyles.label.copyWith(
-                    color: scheme.onSurfaceVariant,
-                  ),
-                ),
-              ],
-            ],
-          ),
-        ),
-        if (!isPast && remaining <= const Duration(minutes: 59).inMilliseconds)
+    if (joined) {
+      return Row(
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          Icon(Icons.check_rounded, size: 14, color: palette.success),
+          const SizedBox(width: 2),
           Text(
-            _countdownLabel(remaining),
-            style: AppTextStyles.countdown.copyWith(
-              color: remaining <= const Duration(minutes: 5).inMilliseconds
-                  ? palette.warning
-                  : scheme.primary,
+            '참여',
+            style: AppTextStyles.caption.copyWith(
+              color: palette.success,
+              fontWeight: FontWeight.w600,
             ),
           ),
-      ],
+        ],
+      );
+    }
+    return Text(
+      closed ? '참여 마감' : '참여 $count명',
+      style: AppTextStyles.caption.copyWith(color: scheme.onSurfaceVariant),
     );
   }
 
-  static String _timeLabel(int spawnTime, int now) {
-    final time = DateFormat(
-      'HH:mm',
-    ).format(SeoulDateTime.fromEpochMilliseconds(spawnTime));
-    if (spawnTime <= now) {
-      final elapsed = Duration(milliseconds: now - spawnTime);
-      final text = elapsed.inHours > 0
-          ? '${elapsed.inHours}시간 ${elapsed.inMinutes.remainder(60)}분'
-          : '${elapsed.inMinutes}분';
-      return '$time · +$text';
-    }
+  Widget _typeTag(AppThemePalette palette) {
+    final colors = bossTypeColors(palette, schedule.type);
+    return StatusTag(
+      key: ValueKey<String>('schedule-type-${schedule.voteKey}'),
+      label: schedule.type,
+      foregroundColor: colors.$1,
+      backgroundColor: colors.$2,
+    );
+  }
+
+  Widget _mungTag(AppThemePalette palette) {
+    return StatusTag(
+      label: '멍',
+      foregroundColor: palette.bossFixed,
+      backgroundColor: palette.bossFixedSoft,
+    );
+  }
+
+  /// Splits a spawn time into a day/period prefix (`오후`, `내일 오전`) and
+  /// a 12-hour clock (`9:40`).
+  static (String, String) _clockParts(int spawnTime, int now) {
+    final spawn = SeoulDateTime.fromEpochMilliseconds(spawnTime);
     final nowDate = SeoulDateTime.fromEpochMilliseconds(now);
-    final spawnDate = SeoulDateTime.fromEpochMilliseconds(spawnTime);
-    final today = DateTime.utc(nowDate.year, nowDate.month, nowDate.day);
-    final target = DateTime.utc(spawnDate.year, spawnDate.month, spawnDate.day);
-    final days = target.difference(today).inDays;
-    if (days == 1) return '내일 $time';
-    if (days == 2) return '모레 $time';
-    if (days > 2) return '$days일 후 $time';
-    return time;
-  }
-
-  static String _countdownLabel(int milliseconds) {
-    if (milliseconds <= 0) return '출현';
-    final duration = Duration(milliseconds: milliseconds);
-    return '-${duration.inMinutes.toString().padLeft(2, '0')}:${duration.inSeconds.remainder(60).toString().padLeft(2, '0')}';
-  }
-
-  static (Color, Color) _tagColors(BuildContext context, String type) {
-    final palette = context.appPalette;
-    return switch (type) {
-      '본섭' => (palette.bossMain, palette.bossMainSoft),
-      '침공' => (palette.bossInvasion, palette.bossInvasionSoft),
-      '공통' => (palette.bossCommon, palette.bossCommonSoft),
-      _ => (palette.bossFixed, palette.bossFixedSoft),
+    final days = DateTime.utc(
+      spawn.year,
+      spawn.month,
+      spawn.day,
+    ).difference(DateTime.utc(nowDate.year, nowDate.month, nowDate.day)).inDays;
+    final period = spawn.hour < 12 ? '오전' : '오후';
+    final hour = spawn.hour % 12 == 0 ? 12 : spawn.hour % 12;
+    final minute = spawn.minute.toString().padLeft(2, '0');
+    final dayPrefix = switch (days) {
+      1 => '내일 ',
+      2 => '모레 ',
+      > 2 => '$days일 후 ',
+      _ => '',
     };
+    return ('$dayPrefix$period', '$hour:$minute');
+  }
+
+  static String _shortDuration(Duration duration) {
+    if (duration.inHours > 0) {
+      return '${duration.inHours}시간 ${duration.inMinutes.remainder(60)}분';
+    }
+    if (duration.inMinutes < 1) return '곧';
+    return '${duration.inMinutes}분';
   }
 }
 
-class _SmallAction extends StatelessWidget {
-  const _SmallAction({
-    required this.label,
-    required this.icon,
-    required this.onPressed,
-    this.highlighted = false,
+class _SyncStatusBar extends StatelessWidget {
+  const _SyncStatusBar({
+    required this.serverTime,
+    required this.compactView,
+    required this.onToggleCompact,
   });
 
-  final String label;
-  final IconData icon;
-  final VoidCallback onPressed;
-  final bool highlighted;
+  final DateTime serverTime;
+  final bool compactView;
+  final VoidCallback onToggleCompact;
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      height: 36,
-      child: highlighted
-          ? FilledButton.tonalIcon(
-              onPressed: onPressed,
-              icon: Icon(icon, size: 16),
-              label: Text(label),
-            )
-          : OutlinedButton.icon(
-              onPressed: onPressed,
-              icon: Icon(icon, size: 16),
-              label: Text(label),
+    final scheme = Theme.of(context).colorScheme;
+    final palette = context.appPalette;
+    final muted = AppTextStyles.label.copyWith(color: scheme.onSurfaceVariant);
+    return Container(
+      padding: const EdgeInsets.only(left: AppSpacing.space3),
+      decoration: BoxDecoration(
+        color: palette.surfaceSubtle,
+        borderRadius: BorderRadius.circular(AppRadii.control),
+      ),
+      child: Row(
+        children: <Widget>[
+          ExcludeSemantics(
+            child: Container(
+              width: 7,
+              height: 7,
+              decoration: BoxDecoration(
+                color: palette.success,
+                shape: BoxShape.circle,
+              ),
             ),
+          ),
+          const SizedBox(width: AppSpacing.space2),
+          Expanded(
+            child: Semantics(
+              label: '서버 시간 기준, 30초마다 자동 동기화',
+              excludeSemantics: true,
+              child: Text.rich(
+                TextSpan(
+                  text: '서버 ',
+                  children: <InlineSpan>[
+                    TextSpan(
+                      text: DateFormat('HH:mm:ss').format(serverTime),
+                      style: TextStyle(
+                        color: scheme.onSurface,
+                        fontWeight: FontWeight.w600,
+                        fontFeatures: const <FontFeature>[
+                          FontFeature.tabularFigures(),
+                        ],
+                      ),
+                    ),
+                    const TextSpan(text: ' · 30초마다 동기화'),
+                  ],
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: muted,
+              ),
+            ),
+          ),
+          TextButton(
+            onPressed: onToggleCompact,
+            child: Text(compactView ? '상세히' : '간략히'),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -1296,17 +1325,20 @@ class _BreakRow extends StatelessWidget {
         ? '${duration.inHours}시간 ${duration.inMinutes.remainder(60)}분'
         : '${duration.inMinutes}분';
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: AppSpacing.space3),
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.space2),
       child: Row(
         children: <Widget>[
           const Expanded(child: Divider()),
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 10),
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.space3),
             child: Row(
               children: <Widget>[
-                const Icon(Icons.coffee_outlined, size: 15),
-                const SizedBox(width: 5),
-                Text('휴식 시간 $text', style: AppTextStyles.caption),
+                Text(
+                  '휴식 시간 $text',
+                  style: AppTextStyles.caption.copyWith(
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
+                ),
               ],
             ),
           ),

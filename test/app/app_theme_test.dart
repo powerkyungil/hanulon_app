@@ -39,4 +39,30 @@ void main() {
     expect(palette.backgroundBottom, AppColors.darkBackground);
     expect(palette.isDark, isTrue);
   });
+
+  test('primaryText는 모든 테마에서 surface와 primarySoft 위 WCAG AA 대비를 만족한다', () {
+    for (final theme in <ThemeData>[
+      AppTheme.iconPurple,
+      AppTheme.sandGold,
+      AppTheme.darkBlue,
+    ]) {
+      final palette = theme.extension<AppThemePalette>()!;
+      expect(
+        _contrast(palette.primaryText, palette.surface),
+        greaterThanOrEqualTo(4.5),
+      );
+      expect(
+        _contrast(palette.primaryText, palette.primarySoft),
+        greaterThanOrEqualTo(4.5),
+      );
+    }
+  });
+}
+
+double _contrast(Color a, Color b) {
+  final la = a.computeLuminance();
+  final lb = b.computeLuminance();
+  final lighter = la > lb ? la : lb;
+  final darker = la > lb ? lb : la;
+  return (lighter + 0.05) / (darker + 0.05);
 }

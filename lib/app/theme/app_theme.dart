@@ -108,6 +108,7 @@ abstract final class AppTheme {
     cardBorder: Color(0xBFDCCFE8),
     shadow: Color(0x14241B32),
     primarySoft: AppColors.iconPurplePrimarySoft,
+    primaryText: AppColors.iconPurplePrimaryText,
     accent: AppColors.iconPurpleAccent,
     accentSoft: AppColors.iconPurpleAccentSoft,
     success: Color(0xFF2F8B62),
@@ -136,6 +137,7 @@ abstract final class AppTheme {
     cardBorder: Color(0xBFD6CDBD),
     shadow: Color(0x123A2C1D),
     primarySoft: AppColors.sandPrimarySoft,
+    primaryText: AppColors.sandPrimaryText,
     accent: AppColors.sandAccent,
     accentSoft: AppColors.sandAccentSoft,
     success: Color(0xFF3F7D50),
@@ -164,6 +166,7 @@ abstract final class AppTheme {
     cardBorder: Color(0xFF293755),
     shadow: Color(0x52000000),
     primarySoft: AppColors.darkPrimarySoft,
+    primaryText: AppColors.darkPrimaryText,
     accent: AppColors.darkAccent,
     accentSoft: AppColors.darkAccentSoft,
     success: Color(0xFF43D399),
@@ -245,7 +248,7 @@ abstract final class AppTheme {
       ),
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
-          foregroundColor: scheme.primary,
+          foregroundColor: palette.primaryText,
           textStyle: AppTextStyles.label.copyWith(fontWeight: FontWeight.w600),
         ),
       ),
@@ -282,18 +285,16 @@ abstract final class AppTheme {
         errorStyle: AppTextStyles.caption.copyWith(color: scheme.error),
       ),
       navigationBarTheme: NavigationBarThemeData(
-        backgroundColor: palette.surface.withValues(
-          alpha: palette.isDark ? 0.60 : 0.50,
-        ),
+        backgroundColor: palette.surface,
         indicatorColor: palette.primarySoft,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
-        height: 64,
+        height: 68,
         labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
         labelTextStyle: WidgetStateProperty.resolveWith((states) {
           return AppTextStyles.caption.copyWith(
             color: states.contains(WidgetState.selected)
-                ? scheme.primary
+                ? palette.primaryText
                 : scheme.onSurfaceVariant,
             fontWeight: states.contains(WidgetState.selected)
                 ? FontWeight.w700
@@ -303,7 +304,7 @@ abstract final class AppTheme {
         iconTheme: WidgetStateProperty.resolveWith((states) {
           return IconThemeData(
             color: states.contains(WidgetState.selected)
-                ? scheme.primary
+                ? palette.primaryText
                 : scheme.onSurfaceVariant,
             size: 22,
           );
@@ -331,7 +332,7 @@ abstract final class AppTheme {
           }),
           foregroundColor: WidgetStateProperty.resolveWith((states) {
             return states.contains(WidgetState.selected)
-                ? scheme.primary
+                ? palette.primaryText
                 : scheme.onSurfaceVariant;
           }),
           side: WidgetStatePropertyAll<BorderSide>(

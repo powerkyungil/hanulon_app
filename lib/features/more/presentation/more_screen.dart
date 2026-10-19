@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../app/theme/app_colors.dart';
+import '../../../app/theme/app_radii.dart';
 import '../../../app/theme/app_spacing.dart';
 import '../../../app/theme/app_text_styles.dart';
 import '../../../app/theme/app_theme_palette.dart';
@@ -10,6 +11,7 @@ import '../../../app/theme/theme_controller.dart';
 import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/confirm_dialog.dart';
 import '../../../core/widgets/privacy_policy_button.dart';
+import '../../../core/widgets/status_tag.dart';
 import '../../../core/permissions/role_guard.dart';
 import '../../auth/application/auth_controller.dart';
 import '../../auth/domain/user_role.dart';
@@ -18,58 +20,47 @@ class MoreScreen extends ConsumerWidget {
   const MoreScreen({super.key});
 
   static const _operations = <_MenuItem>[
-    _MenuItem(
-      Icons.campaign_outlined,
-      '공지',
-      '길드룰, 가격표와 보스 통제',
-      route: '/notices',
-    ),
+    _MenuItem(Icons.campaign_outlined, '공지', route: '/notices'),
     _MenuItem(
       Icons.volunteer_activism_outlined,
       '손지원',
-      '요청과 지원 매칭',
       route: '/support',
       deputyAllowed: true,
       deputyPermission: 'SUPPORT_MATCHING',
     ),
-    _MenuItem(
-      Icons.inventory_2_outlined,
-      '아이템 현황',
-      '컬렉션 완료와 분배 우선순위',
-      route: '/collections',
-    ),
+    _MenuItem(Icons.inventory_2_outlined, '아이템 현황', route: '/collections'),
     _MenuItem(
       Icons.account_tree_outlined,
       '콘텐츠 참여',
-      '길드원 그룹 편성',
       route: '/content-groups',
       deputyAllowed: true,
       deputyPermission: 'CONTENT_PARTICIPATION_READ',
     ),
-    _MenuItem(Icons.diamond_outlined, '공성전', '다이아 사용 현황', route: '/siege'),
+    _MenuItem(Icons.diamond_outlined, '공성전', route: '/siege'),
   ];
 
   static const _guild = <_MenuItem>[
-    _MenuItem(Icons.groups_outlined, '길드원', '장비와 전투력 확인', route: '/members'),
-    _MenuItem(
-      Icons.person_outline_rounded,
-      '내 정보',
-      '캐릭터와 계정 정보',
-      route: '/profile',
-    ),
+    _MenuItem(Icons.groups_outlined, '길드원', route: '/members'),
+    _MenuItem(Icons.person_outline_rounded, '내 정보', route: '/profile'),
     _MenuItem(
       Icons.settings_outlined,
       '마스터 설정',
-      '길드 설정과 가입 코드',
       route: '/settings',
+      badge: '길드장',
       masterOnly: true,
     ),
     _MenuItem(
       Icons.badge_outlined,
       '부주 계정',
-      '길드 공용 계정 관리',
       route: '/deputy-accounts',
+      badge: '운영진',
       staffOnly: true,
+    ),
+    _MenuItem(
+      Icons.switch_account_outlined,
+      '회원 부주 관리',
+      route: '/member-delegations',
+      memberOnly: true,
     ),
   ];
 
@@ -79,7 +70,8 @@ class MoreScreen extends ConsumerWidget {
     final nickname = session?.nickname.trim();
     final displayName = nickname == null || nickname.isEmpty ? '길드원' : nickname;
     final roleLabel = session?.role.label ?? '길드원';
-    final isDeputy = session?.isDeputy == true;
+    final isDelegated = session?.isDelegated == true;
+    final isMemberDeputy = session?.isMemberDeputy == true;
     final scheme = Theme.of(context).colorScheme;
     final palette = context.appPalette;
     final guildItems = _guild
@@ -93,18 +85,28 @@ class MoreScreen extends ConsumerWidget {
                   RoleGuard.canManageDeputyAccounts(
                     session?.role ?? UserRole.unknown,
                   )) &&
-              !isDeputy,
+              (!item.memberOnly ||
+                  RoleGuard.canManageMemberDelegations(
+                    session?.role ?? UserRole.unknown,
+                  )) &&
+              !isDelegated,
         )
         .toList();
     final operationItems = _operations
         .where(
           (item) =>
-              (!isDeputy || item.deputyAllowed) &&
+              (!isDelegated || item.deputyAllowed) &&
               (session == null ||
                   item.deputyPermission == null ||
                   session.hasPermission(item.deputyPermission!)),
         )
         .toList();
+
+    final openProfile = isMemberDeputy
+        ? null
+        : () => context.push(
+            session?.isDeputy == true ? '/deputy/characters' : '/profile',
+          );
 
     return Scaffold(
       appBar: AppBar(title: const Text('전체')),
@@ -113,65 +115,75 @@ class MoreScreen extends ConsumerWidget {
           AppSpacing.screenHorizontal,
           AppSpacing.space2,
           AppSpacing.screenHorizontal,
-          AppSpacing.floatingNavigationClearance,
+          AppSpacing.bottomNavigationClearance,
         ),
         children: <Widget>[
           AppCard(
             key: const ValueKey<String>('more-profile-summary'),
-            emphasized: true,
-            onTap: () =>
-                context.push(isDeputy ? '/deputy/characters' : '/profile'),
+            onTap: openProfile,
             child: Row(
               children: <Widget>[
                 CircleAvatar(
                   radius: 24,
                   backgroundColor: palette.primarySoft,
-                  foregroundColor: scheme.primary,
-                  child: const Icon(Icons.person_rounded),
+                  foregroundColor: palette.primaryText,
+                  child: Text(
+                    displayName.characters.first,
+                    style: AppTextStyles.cardTitle.copyWith(
+                      color: palette.primaryText,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
                 ),
                 const SizedBox(width: AppSpacing.space3),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: <Widget>[
-                      Text('$displayName님', style: AppTextStyles.cardTitle),
+                      Text(displayName, style: AppTextStyles.cardTitle),
                       const SizedBox(height: AppSpacing.space1),
                       Text(
-                        isDeputy
-                            ? 'DEPUTY · $roleLabel'
-                            : '${session?.role.apiValue ?? 'MEMBER'} · $roleLabel',
-                        style: AppTextStyles.label,
+                        isMemberDeputy
+                            ? '부주 모드 · ${session?.ownerNickname ?? '대상 회원'} · ${session?.activeCharacter?.displayName ?? '캐릭터 미선택'}'
+                            : session?.isDeputy == true
+                            ? '부주 계정 · ${session?.activeCharacter?.displayName ?? '캐릭터 미선택'}'
+                            : roleLabel,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTextStyles.label.copyWith(
+                          color: scheme.onSurfaceVariant,
+                        ),
                       ),
                     ],
                   ),
                 ),
-                IconButton(
-                  onPressed: () => context.push(
-                    isDeputy ? '/deputy/characters' : '/profile',
+                if (openProfile != null)
+                  Icon(
+                    Icons.chevron_right_rounded,
+                    semanticLabel: session?.isDeputy == true
+                        ? '사용 캐릭터 변경'
+                        : '내 정보 열기',
+                    color: scheme.onSurfaceVariant,
                   ),
-                  tooltip: isDeputy ? '사용 캐릭터 변경' : '내 정보 열기',
-                  icon: const Icon(Icons.chevron_right_rounded),
-                ),
               ],
             ),
           ),
-          const SizedBox(height: AppSpacing.space6),
-          const Text('길드 운영', style: AppTextStyles.sectionTitle),
-          const SizedBox(height: AppSpacing.space3),
-          _MenuGroup(items: operationItems),
-          const SizedBox(height: AppSpacing.space6),
-          const Text('계정과 길드', style: AppTextStyles.sectionTitle),
-          const SizedBox(height: AppSpacing.space3),
-          _MenuGroup(items: guildItems),
-          const SizedBox(height: AppSpacing.space6),
-          const Text('화면 테마', style: AppTextStyles.sectionTitle),
-          const SizedBox(height: AppSpacing.space3),
-          const _ThemeSelector(),
+          if (operationItems.isNotEmpty) ...<Widget>[
+            const _GroupTitle('길드 운영'),
+            _MenuGroup(items: operationItems),
+          ],
+          const _GroupTitle('계정과 길드'),
+          _MenuGroup(items: guildItems, footer: const _ThemeSelector()),
           const SizedBox(height: AppSpacing.space4),
-          const PrivacyPolicyButton(),
-          TextButton(
-            onPressed: () => _logout(context, ref),
-            child: Text('로그아웃', style: TextStyle(color: palette.danger)),
+          const Center(child: PrivacyPolicyButton()),
+          Center(
+            child: TextButton(
+              onPressed: () => _logout(context, ref),
+              style: TextButton.styleFrom(
+                foregroundColor: scheme.onSurfaceVariant,
+              ),
+              child: const Text('로그아웃'),
+            ),
           ),
         ],
       ),
@@ -193,54 +205,110 @@ class MoreScreen extends ConsumerWidget {
   }
 }
 
+class _GroupTitle extends StatelessWidget {
+  const _GroupTitle(this.title);
+
+  final String title;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.space1,
+        AppSpacing.space6,
+        0,
+        AppSpacing.space2,
+      ),
+      child: Semantics(
+        header: true,
+        child: Text(
+          title,
+          style: AppTextStyles.label.copyWith(
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _MenuGroup extends StatelessWidget {
-  const _MenuGroup({required this.items});
+  const _MenuGroup({required this.items, this.footer});
 
   final List<_MenuItem> items;
+  final Widget? footer;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final palette = context.appPalette;
     return AppCard(
-      padding: EdgeInsets.zero,
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.space1),
       child: Column(
-        children: items.indexed.map((entry) {
-          final (index, item) = entry;
-          return Column(
-            children: <Widget>[
-              ListTile(
-                minTileHeight: 68,
-                leading: DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: scheme.primaryContainer.withValues(alpha: 0.68),
-                    borderRadius: BorderRadius.circular(11),
+        children: <Widget>[
+          for (final item in items)
+            InkWell(
+              onTap: () => context.push(item.route),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 52),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.space4,
+                    vertical: AppSpacing.space2,
                   ),
-                  child: Padding(
-                    padding: const EdgeInsets.all(9),
-                    child: Icon(item.icon, color: scheme.primary, size: 21),
+                  child: Row(
+                    children: <Widget>[
+                      _MenuIcon(icon: item.icon),
+                      const SizedBox(width: AppSpacing.space3),
+                      Expanded(
+                        child: Text(
+                          item.title,
+                          style: AppTextStyles.body.copyWith(
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ),
+                      if (item.badge case final badge?) ...<Widget>[
+                        StatusTag(
+                          label: badge,
+                          foregroundColor: scheme.onSurfaceVariant,
+                          backgroundColor: palette.surfaceSubtle,
+                        ),
+                        const SizedBox(width: AppSpacing.space1),
+                      ],
+                      Icon(
+                        Icons.chevron_right_rounded,
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ],
                   ),
                 ),
-                title: Text(item.title, style: AppTextStyles.bodyStrong),
-                subtitle: Text(item.subtitle, style: AppTextStyles.caption),
-                trailing: Icon(
-                  Icons.chevron_right_rounded,
-                  color: scheme.onSurfaceVariant,
-                ),
-                onTap: () {
-                  if (item.route != null) {
-                    context.push(item.route!);
-                    return;
-                  }
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text('${item.title} 화면은 순서대로 구현합니다.')),
-                  );
-                },
               ),
-              if (index < items.length - 1)
-                const Divider(indent: 56, endIndent: 16),
-            ],
-          );
-        }).toList(),
+            ),
+          ?footer,
+        ],
+      ),
+    );
+  }
+}
+
+class _MenuIcon extends StatelessWidget {
+  const _MenuIcon({required this.icon});
+
+  final IconData icon;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.appPalette;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: palette.surfaceSubtle,
+        borderRadius: BorderRadius.circular(AppRadii.control - 2),
+      ),
+      child: SizedBox.square(
+        dimension: 32,
+        child: Icon(icon, size: 18, color: palette.primaryText),
       ),
     );
   }
@@ -254,125 +322,103 @@ class _ThemeSelector extends ConsumerWidget {
     final selected =
         ref.watch(themeControllerProvider).value ?? AppThemeVariant.iconPurple;
 
-    return AppCard(
-      padding: const EdgeInsets.all(AppSpacing.space3),
-      child: Column(
-        children: AppThemeVariant.values.indexed.map((entry) {
-          final (index, variant) = entry;
-          final isSelected = selected == variant;
-          return Padding(
-            padding: EdgeInsets.only(
-              bottom: index < AppThemeVariant.values.length - 1
-                  ? AppSpacing.space2
-                  : 0,
-            ),
-            child: Semantics(
-              selected: isSelected,
-              button: true,
-              child: InkWell(
-                onTap: () => ref
-                    .read(themeControllerProvider.notifier)
-                    .setVariant(variant),
-                borderRadius: BorderRadius.circular(14),
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 220),
-                  padding: const EdgeInsets.all(AppSpacing.space3),
-                  decoration: BoxDecoration(
-                    color: isSelected
-                        ? Theme.of(context).colorScheme.primaryContainer
-                        : Colors.transparent,
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(
-                      color: isSelected
-                          ? Theme.of(context).colorScheme.primary
-                          : Colors.transparent,
-                    ),
-                  ),
-                  child: Row(
-                    children: <Widget>[
-                      _ThemeSwatch(variant: variant),
-                      const SizedBox(width: AppSpacing.space3),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: <Widget>[
-                            Text(
-                              variant.label,
-                              style: AppTextStyles.bodyStrong,
-                            ),
-                            const SizedBox(height: AppSpacing.space1),
-                            Text(
-                              variant.description,
-                              style: AppTextStyles.caption,
-                            ),
-                          ],
-                        ),
-                      ),
-                      Icon(
-                        isSelected
-                            ? Icons.check_circle_rounded
-                            : Icons.circle_outlined,
-                        color: isSelected
-                            ? Theme.of(context).colorScheme.primary
-                            : Theme.of(context).colorScheme.onSurfaceVariant,
-                      ),
-                    ],
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.space4,
+        AppSpacing.space1,
+        AppSpacing.space2,
+        AppSpacing.space1,
+      ),
+      child: Row(
+        children: <Widget>[
+          const _MenuIcon(icon: Icons.contrast_rounded),
+          const SizedBox(width: AppSpacing.space3),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Text(
+                  '화면 테마',
+                  style: AppTextStyles.body.copyWith(
+                    fontWeight: FontWeight.w500,
                   ),
                 ),
-              ),
+                Text(
+                  selected.label,
+                  style: AppTextStyles.caption.copyWith(
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
             ),
-          );
-        }).toList(),
+          ),
+          for (final variant in AppThemeVariant.values)
+            _ThemeSwatch(
+              variant: variant,
+              selected: selected == variant,
+              onTap: () => ref
+                  .read(themeControllerProvider.notifier)
+                  .setVariant(variant),
+            ),
+        ],
       ),
     );
   }
 }
 
 class _ThemeSwatch extends StatelessWidget {
-  const _ThemeSwatch({required this.variant});
+  const _ThemeSwatch({
+    required this.variant,
+    required this.selected,
+    required this.onTap,
+  });
 
   final AppThemeVariant variant;
+  final bool selected;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final swatch = switch (variant) {
-      AppThemeVariant.iconPurple => (
-        colors: <Color>[
-          AppColors.iconPurpleBackgroundTop,
-          AppColors.iconPurpleBackground,
-        ],
-        border: AppColors.iconPurplePrimary,
-        dot: AppColors.iconPurplePrimary,
-      ),
-      AppThemeVariant.sandGold => (
-        colors: <Color>[AppColors.sandBackgroundTop, AppColors.sandBackground],
-        border: AppColors.sandPrimary,
-        dot: AppColors.sandPrimary,
-      ),
-      AppThemeVariant.darkBlue => (
-        colors: <Color>[AppColors.darkBackgroundTop, AppColors.darkBackground],
-        border: AppColors.darkPrimary,
-        dot: AppColors.darkPrimary,
-      ),
+    final color = switch (variant) {
+      AppThemeVariant.iconPurple => AppColors.iconPurplePrimary,
+      AppThemeVariant.sandGold => AppColors.sandPrimary,
+      AppThemeVariant.darkBlue => AppColors.darkPrimarySoft,
     };
+    final ringColor = selected
+        ? Theme.of(context).colorScheme.onSurface
+        : Colors.transparent;
 
-    return Container(
-      width: 52,
-      height: 52,
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: swatch.colors,
-        ),
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: swatch.border, width: 2),
-      ),
-      child: Center(
-        child: Container(
-          width: 16,
-          height: 16,
-          decoration: BoxDecoration(color: swatch.dot, shape: BoxShape.circle),
+    return Semantics(
+      label: variant.label,
+      selected: selected,
+      inMutuallyExclusiveGroup: true,
+      button: true,
+      child: Tooltip(
+        message: variant.label,
+        child: InkResponse(
+          onTap: onTap,
+          radius: 24,
+          child: SizedBox.square(
+            dimension: 44,
+            child: Center(
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 180),
+                width: 32,
+                height: 32,
+                padding: const EdgeInsets.all(3),
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(color: ringColor, width: 2),
+                ),
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: color,
+                    shape: BoxShape.circle,
+                  ),
+                ),
+              ),
+            ),
+          ),
         ),
       ),
     );
@@ -382,21 +428,23 @@ class _ThemeSwatch extends StatelessWidget {
 class _MenuItem {
   const _MenuItem(
     this.icon,
-    this.title,
-    this.subtitle, {
-    this.route,
+    this.title, {
+    required this.route,
+    this.badge,
     this.masterOnly = false,
     this.staffOnly = false,
     this.deputyAllowed = false,
     this.deputyPermission,
+    this.memberOnly = false,
   });
 
   final IconData icon;
   final String title;
-  final String subtitle;
-  final String? route;
+  final String route;
+  final String? badge;
   final bool masterOnly;
   final bool staffOnly;
   final bool deputyAllowed;
   final String? deputyPermission;
+  final bool memberOnly;
 }

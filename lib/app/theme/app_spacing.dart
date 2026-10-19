@@ -9,5 +9,6 @@ abstract final class AppSpacing {
   static const double space10 = 40;
 
   static const double screenHorizontal = space5;
-  static const double floatingNavigationClearance = 120;
+  /// Bottom padding for scrollable tab content above the bottom navigation.
+  static const double bottomNavigationClearance = space6;
 }

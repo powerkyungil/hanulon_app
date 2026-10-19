@@ -15,7 +15,9 @@ import '../../../core/widgets/empty_view.dart';
 import '../../../core/widgets/error_view.dart';
 import '../../../core/widgets/status_tag.dart';
 import '../../auth/application/auth_controller.dart';
+import '../../auth/domain/session.dart';
 import '../../auth/domain/user_role.dart';
+import '../../member_delegations/presentation/member_deputy_target_picker_sheet.dart';
 import '../application/support_controller.dart';
 import '../domain/support_request.dart';
 
@@ -38,6 +40,14 @@ class _SupportScreenState extends ConsumerState<SupportScreen> {
   Widget build(BuildContext context) {
     final state = ref.watch(supportOverviewProvider);
     final session = ref.watch(authControllerProvider).value;
+    ref.listen(memberDeputySessionNoticeProvider, (previous, next) {
+      if (next == null || !context.mounted) return;
+      ref.invalidate(supportOverviewProvider);
+      context.go('/home');
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(next)));
+    });
     final currentUserId = session?.effectiveUserId ?? session?.userId ?? 0;
     final canManageAll = RoleGuard.canManageSupport(
       session?.role ?? UserRole.unknown,
@@ -63,11 +73,11 @@ class _SupportScreenState extends ConsumerState<SupportScreen> {
       body: state.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (error, _) => ErrorView(
-          title: isDeputyFeatureForbidden(error) ? '권한 안내' : '문제가 발생했어요',
+          title: _isForbidden(error) ? '권한 오류' : '문제가 발생했어요',
           message: deputyPermissionMessage(error),
           onRetry: isDeputyCharacterRequired(error)
               ? () => context.go('/deputy/characters')
-              : isDeputyFeatureForbidden(error)
+              : _isForbidden(error)
               ? null
               : () => ref.invalidate(supportOverviewProvider),
           actionLabel: isDeputyCharacterRequired(error) ? '캐릭터 선택' : null,
@@ -77,6 +87,7 @@ class _SupportScreenState extends ConsumerState<SupportScreen> {
         ),
         data: (overview) => _buildBody(
           overview,
+          session: session,
           currentUserId: currentUserId,
           canManageAll: canManageAll,
         ),
@@ -86,6 +97,7 @@ class _SupportScreenState extends ConsumerState<SupportScreen> {
 
   Widget _buildBody(
     SupportOverview overview, {
+    required Session? session,
     required int currentUserId,
     required bool canManageAll,
   }) {
@@ -105,6 +117,17 @@ class _SupportScreenState extends ConsumerState<SupportScreen> {
             ),
             sliver: SliverList(
               delegate: SliverChildListDelegate(<Widget>[
+                if (session?.isMemberDeputy == true) ...<Widget>[
+                  _SupportActorCard(
+                    session: session!,
+                    onSwitch: () => showMemberDeputyTargetPicker(
+                      context: context,
+                      session: session,
+                    ),
+                    onExit: _exitMemberDeputyMode,
+                  ),
+                  const SizedBox(height: AppSpacing.space4),
+                ],
                 _SupportSummaryCard(
                   overview: overview,
                   currentUserId: currentUserId,
@@ -224,12 +247,13 @@ class _SupportScreenState extends ConsumerState<SupportScreen> {
   }
 
   Future<void> _openCreateSheet() async {
+    final session = ref.read(authControllerProvider).value;
     final input = await showModalBottomSheet<SupportRequestInput>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
       showDragHandle: true,
-      builder: (context) => const _SupportRequestSheet(),
+      builder: (context) => _SupportRequestSheet(session: session),
     );
     if (input == null || !mounted) return;
     await _run('create', () async {
@@ -242,7 +266,9 @@ class _SupportScreenState extends ConsumerState<SupportScreen> {
     final confirmed = await showAppConfirmDialog(
       context,
       title: '${request.nickname}님을 지원할까요?',
-      message: '${_formatRequestedTime(request.requestedTime)} 손지원에 신청합니다.',
+      message: _withActingIdentity(
+        '${_formatRequestedTime(request.requestedTime)} 손지원에 신청합니다.',
+      ),
       confirmLabel: '지원 신청',
     );
     if (!confirmed || !mounted) return;
@@ -259,9 +285,11 @@ class _SupportScreenState extends ConsumerState<SupportScreen> {
     final confirmed = await showAppConfirmDialog(
       context,
       title: '손지원 신청을 취소할까요?',
-      message: application.isSelected
-          ? '선택된 신청을 취소하면 요청이 다시 모집중으로 변경됩니다.'
-          : '${request.nickname}님에게 보낸 신청을 취소합니다.',
+      message: _withActingIdentity(
+        application.isSelected
+            ? '선택된 신청을 취소하면 요청이 다시 모집중으로 변경됩니다.'
+            : '${request.nickname}님에게 보낸 신청을 취소합니다.',
+      ),
       confirmLabel: '신청 취소',
       destructive: true,
     );
@@ -282,8 +310,9 @@ class _SupportScreenState extends ConsumerState<SupportScreen> {
     final confirmed = await showAppConfirmDialog(
       context,
       title: '${application.nickname}님을 선택할까요?',
-      message:
-          '주클래스 ${_mainClass(application.mainClass)} · 전투력 ${_number(application.combatPower)}\n선택하면 요청 상태가 매칭완료로 변경됩니다.',
+      message: _withActingIdentity(
+        '주클래스 ${_mainClass(application.mainClass)} · 전투력 ${_number(application.combatPower)}\n선택하면 요청 상태가 매칭완료로 변경됩니다.',
+      ),
       confirmLabel: '담당자로 선택',
     );
     if (!confirmed || !mounted) return;
@@ -300,7 +329,7 @@ class _SupportScreenState extends ConsumerState<SupportScreen> {
       final confirmed = await showAppConfirmDialog(
         context,
         title: '손지원 요청을 삭제할까요?',
-        message: '요청과 모든 신청 내역이 함께 삭제되며 되돌릴 수 없습니다.',
+        message: _withActingIdentity('요청과 모든 신청 내역이 함께 삭제되며 되돌릴 수 없습니다.'),
         confirmLabel: '삭제',
         destructive: true,
       );
@@ -323,9 +352,11 @@ class _SupportScreenState extends ConsumerState<SupportScreen> {
     final confirmed = await showAppConfirmDialog(
       context,
       title: "요청을 '${status.label}' 상태로 변경할까요?",
-      message: status == SupportRequestStatus.open
-          ? '기존 신청 내역을 유지한 채 다시 지원자를 모집합니다.'
-          : '요청 목록의 상태가 즉시 변경됩니다.',
+      message: _withActingIdentity(
+        status == SupportRequestStatus.open
+            ? '기존 신청 내역을 유지한 채 다시 지원자를 모집합니다.'
+            : '요청 목록의 상태가 즉시 변경됩니다.',
+      ),
       confirmLabel: status.label,
       destructive: status == SupportRequestStatus.canceled,
     );
@@ -364,10 +395,109 @@ class _SupportScreenState extends ConsumerState<SupportScreen> {
     );
   }
 
+  Future<void> _exitMemberDeputyMode() async {
+    await ref.read(authControllerProvider.notifier).exitMemberDeputyMode();
+    ref.invalidate(supportOverviewProvider);
+    if (mounted) context.go('/home');
+  }
+
+  String _withActingIdentity(String message) {
+    final session = ref.read(authControllerProvider).value;
+    if (session?.isMemberDeputy != true) return message;
+    final character = session?.activeCharacter;
+    return '대리 캐릭터 ${character?.displayName ?? '캐릭터 정보 없음'} · 로그인 회원 ${session?.actualNickname ?? '회원 정보 없음'}\n$message';
+  }
+
+  static bool _isForbidden(Object error) {
+    return error is ApiException && error.type == ApiErrorType.forbidden;
+  }
+
   static String _messageFor(Object error) {
-    if (error is ApiException) return deputyPermissionMessage(error);
+    if (error is ApiException) {
+      if (error.type == ApiErrorType.forbidden &&
+          !isDeputyFeatureForbidden(error)) {
+        return '이 손지원 작업을 수행할 권한이 없습니다.';
+      }
+      return deputyPermissionMessage(error);
+    }
     if (error is SupportValidationException) return error.message;
     return '손지원 요청을 처리하지 못했습니다.';
+  }
+}
+
+class _SupportActorCard extends StatelessWidget {
+  const _SupportActorCard({
+    required this.session,
+    required this.onSwitch,
+    required this.onExit,
+  });
+
+  final Session session;
+  final VoidCallback? onSwitch;
+  final VoidCallback? onExit;
+
+  @override
+  Widget build(BuildContext context) {
+    final delegated = session.isMemberDeputy;
+    final character = session.activeCharacter;
+    return AppCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Row(
+            children: <Widget>[
+              Icon(
+                delegated ? Icons.switch_account_rounded : Icons.person_outline,
+                color: context.appPalette.primaryText,
+              ),
+              const SizedBox(width: AppSpacing.space2),
+              Text(
+                delegated
+                    ? '회원 부주 모드'
+                    : session.isDeputy
+                    ? '부주 계정 모드'
+                    : '일반 회원 모드',
+                style: AppTextStyles.bodyStrong,
+              ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.space2),
+          if (delegated || session.isDeputy) ...<Widget>[
+            Text(
+              '${delegated ? '대상 회원 ${session.ownerNickname ?? '정보 없음'} · ' : ''}${character?.displayName ?? '캐릭터 정보 없음'}${character == null ? '' : ' (${character.typeLabel})'}',
+              style: AppTextStyles.label,
+            ),
+            const SizedBox(height: AppSpacing.space1),
+            Text(
+              '${delegated ? '현재 로그인한 회원' : '현재 로그인 계정'} ${session.actualNickname}',
+              style: AppTextStyles.caption.copyWith(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ] else
+            Text('현재 로그인한 회원 ${session.nickname}', style: AppTextStyles.label),
+          const SizedBox(height: AppSpacing.space2),
+          Wrap(
+            spacing: AppSpacing.space2,
+            children: <Widget>[
+              if (onSwitch != null)
+                TextButton(
+                  onPressed: onSwitch,
+                  child: Text(
+                    delegated
+                        ? '대상·캐릭터 변경'
+                        : session.isDeputy
+                        ? '캐릭터 변경'
+                        : '부주 전환',
+                  ),
+                ),
+              if (onExit != null)
+                TextButton(onPressed: onExit, child: const Text('부주 종료')),
+            ],
+          ),
+        ],
+      ),
+    );
   }
 }
 
@@ -398,7 +528,7 @@ class _SupportSummaryCard extends StatelessWidget {
                   padding: const EdgeInsets.all(AppSpacing.space3),
                   child: Icon(
                     Icons.volunteer_activism_outlined,
-                    color: Theme.of(context).colorScheme.primary,
+                    color: context.appPalette.primaryText,
                   ),
                 ),
               ),
@@ -429,7 +559,7 @@ class _SupportSummaryCard extends StatelessWidget {
               _SummaryValue(
                 label: '매칭완료',
                 value: overview.countFor(SupportRequestStatus.matched),
-                color: Theme.of(context).colorScheme.primary,
+                color: context.appPalette.primaryText,
               ),
               _SummaryValue(
                 label: '내 활동',
@@ -538,7 +668,7 @@ class _SupportRequestCard extends StatelessWidget {
               CircleAvatar(
                 radius: 20,
                 backgroundColor: context.appPalette.primarySoft,
-                foregroundColor: Theme.of(context).colorScheme.primary,
+                foregroundColor: context.appPalette.primaryText,
                 child: Text(
                   request.nickname.isEmpty
                       ? '?'
@@ -566,7 +696,7 @@ class _SupportRequestCard extends StatelessWidget {
                           Text(
                             '내 요청',
                             style: AppTextStyles.caption.copyWith(
-                              color: Theme.of(context).colorScheme.primary,
+                              color: context.appPalette.primaryText,
                               fontWeight: FontWeight.w600,
                             ),
                           ),
@@ -690,7 +820,7 @@ class _SupportRequestCard extends StatelessWidget {
                   style: AppTextStyles.caption.copyWith(
                     color: myApplication.isSelected
                         ? context.appPalette.success
-                        : Theme.of(context).colorScheme.primary,
+                        : context.appPalette.primaryText,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
@@ -908,7 +1038,7 @@ class _ApplicantRow extends StatelessWidget {
                         Text(
                           '나',
                           style: AppTextStyles.caption.copyWith(
-                            color: Theme.of(context).colorScheme.primary,
+                            color: context.appPalette.primaryText,
                           ),
                         ),
                       ],
@@ -942,7 +1072,7 @@ class _ApplicantRow extends StatelessWidget {
                       _CompactMetric(
                         label: '전투력',
                         value: _number(application.combatPower),
-                        valueColor: Theme.of(context).colorScheme.primary,
+                        valueColor: context.appPalette.primaryText,
                       ),
                     ],
                   ),
@@ -984,7 +1114,7 @@ class _RequestMetricTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final foreground = emphasized
-        ? Theme.of(context).colorScheme.primary
+        ? context.appPalette.primaryText
         : Theme.of(context).colorScheme.onSurface;
     return DecoratedBox(
       decoration: BoxDecoration(
@@ -1050,7 +1180,9 @@ class _CompactMetric extends StatelessWidget {
 }
 
 class _SupportRequestSheet extends StatefulWidget {
-  const _SupportRequestSheet();
+  const _SupportRequestSheet({required this.session});
+
+  final Session? session;
 
   @override
   State<_SupportRequestSheet> createState() => _SupportRequestSheetState();
@@ -1101,6 +1233,26 @@ class _SupportRequestSheetState extends State<_SupportRequestSheet> {
               '길드원이 확인할 수 있는 요청 시간과 필요한 작업만 적어 주세요.',
               style: AppTextStyles.caption,
             ),
+            if (widget.session?.isMemberDeputy == true) ...<Widget>[
+              const SizedBox(height: AppSpacing.space3),
+              AppCard(
+                child: Row(
+                  children: <Widget>[
+                    Icon(
+                      Icons.switch_account_rounded,
+                      color: context.appPalette.primaryText,
+                    ),
+                    const SizedBox(width: AppSpacing.space2),
+                    Expanded(
+                      child: Text(
+                        '대리 캐릭터 ${widget.session?.activeCharacter?.displayName ?? '정보 없음'} · 로그인 회원 ${widget.session?.actualNickname ?? '정보 없음'}',
+                        style: AppTextStyles.label,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
             const SizedBox(height: AppSpacing.space5),
             _PickerTile(
               icon: Icons.calendar_today_outlined,
@@ -1289,7 +1441,7 @@ class _PickerTile extends StatelessWidget {
   return switch (status) {
     SupportRequestStatus.open => (palette.success, palette.successSoft),
     SupportRequestStatus.matched => (
-      Theme.of(context).colorScheme.primary,
+      context.appPalette.primaryText,
       palette.primarySoft,
     ),
     SupportRequestStatus.done => (

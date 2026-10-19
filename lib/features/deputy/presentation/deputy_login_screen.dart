@@ -210,7 +210,11 @@ class _DeputyBrand extends StatelessWidget {
           ),
           child: Padding(
             padding: const EdgeInsets.all(AppSpacing.space5),
-            child: Icon(Icons.badge_rounded, size: 42, color: scheme.primary),
+            child: Icon(
+              Icons.badge_rounded,
+              size: 42,
+              color: context.appPalette.primaryText,
+            ),
           ),
         ),
         const SizedBox(height: AppSpacing.space4),

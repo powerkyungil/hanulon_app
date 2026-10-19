@@ -427,7 +427,7 @@ class _ScheduleCreateScreenState extends ConsumerState<ScheduleCreateScreen> {
       ),
       _ => StatusTag(
         label: type,
-        foregroundColor: Theme.of(context).colorScheme.primary,
+        foregroundColor: context.appPalette.primaryText,
         backgroundColor: palette.primarySoft,
       ),
     };
@@ -849,7 +849,7 @@ class _ScheduleCreateScreenState extends ConsumerState<ScheduleCreateScreen> {
                     ? Icons.add_photo_alternate_outlined
                     : Icons.image_outlined,
                 size: 38,
-                color: Theme.of(context).colorScheme.primary,
+                color: context.appPalette.primaryText,
               ),
               const SizedBox(height: AppSpacing.space2),
               Text(

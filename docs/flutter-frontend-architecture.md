@@ -49,6 +49,7 @@
 | `ADMIN` | 운영진 | 일정·투표·공지·컬렉션·그룹·공성전 등 운영 기능 관리 |
 | `MEMBER` | 길드원 | 일정 조회·등록·컷·멍·개별 삭제, 투표 참여, 본인 정보·본인 상태 수정, 공개 현황 조회 |
 | `DEPUTY` | 부주 계정 | 길드 공용 별도 계정. 선택 캐릭터로 보스 일정 참여·투표, 손지원 매칭, 콘텐츠 그룹 조회만 가능 |
+| `MEMBER_DEPUTY` | 회원 부주 세션 | 기존 `MEMBER`가 다른 `MEMBER`의 위임을 받아 대상 캐릭터로 제한 기능만 수행. 대상 회원의 운영진 권한은 승계하지 않음 |
 
 화면에서 버튼을 숨기는 것은 UX 처리일 뿐 보안 경계가 아니다. 모든 생성·수정·삭제·역할 변경은 백엔드에서 다시 권한을 검사해야 한다.
 
@@ -61,6 +62,7 @@
 - OCR 결과는 자동 저장하지 않고, 사용자가 보스명과 시각을 확인한 뒤 일정으로 등록한다.
 - 같은 길드원은 별도 위임 등록 없이 다른 회원의 본캐·부캐를 대신 투표할 수 있다. 투표 응답은 투표 대상 캐릭터와 실제 행위자를 분리해 표시한다.
 - 부주 계정은 특정 캐릭터에 종속되지 않는다. 기능 이용 전 같은 길드의 활성 캐릭터 하나를 선택하며, 선택 캐릭터 소유자의 운영진 권한을 상속하지 않는다.
+- 기존 `MEMBER` 간 부주 위임은 대상 회원이 직접 등록·해제한다. 부주 회원은 자기 계정으로 로그인한 뒤 위임 대상과 대상 캐릭터를 선택해 별도 `MEMBER_DEPUTY` 세션을 발급받는다.
 
 ## 3. 아키텍처 방향
 
@@ -218,7 +220,7 @@ flowchart TD
 | Route | 화면 | 설명 |
 | --- | --- | --- |
 | `/login` | 로그인 | 아이디·비밀번호, 아이디 저장, 자동 로그인 |
-| `/register` | 회원가입 | 기존 길드 가입 또는 새 길드 생성(마스터)과 계정·캐릭터 등록 |
+| `/register` | 회원가입 | 기존 길드 가입, 새 길드 생성(마스터), 부주 가입 코드 등록 |
 | `/home` | 홈 대시보드 | 길드 정보와 기능 카드 |
 | `/schedule` | 보스 일정 | 일정 조회·입력·참여·운영 |
 | `/schedule/ocr` | 일정 OCR | 스크린샷 선택·분석·결과 검토 |
@@ -244,6 +246,8 @@ flowchart TD
 
 웹의 메뉴 카드 전체를 홈에 그대로 나열하지 않고, 모바일에서는 핵심 기능을 우선 노출한다. 운영진에게만 관리 버튼과 설정 진입점을 추가로 보여준다.
 
+기능 화면 route는 `StatefulShellRoute`의 branch 안에 경로를 바꾸지 않고 추가 root route로 둔다. `/schedule/create`는 일정 branch에, `/notices`·`/support`·`/collections`·`/content-groups`·`/siege`·`/members`·`/profile`·`/settings`·`/deputy-accounts`·`/member-delegations`는 더보기 branch에 둔다. 다른 탭에서 `push`해도 하단 탭은 유지되고, 뒤로가기는 출발한 화면으로 돌아간다. 인증 흐름(`/login`, `/register`, `/deputy-login`, `/deputy/characters`)만 셸 밖에 둔다.
+
 ## 5. 화면 및 기능 구성
 
 ### 5.1 로그인·가입
@@ -264,11 +268,24 @@ flowchart TD
 - 캐릭터 선택 전에는 일정·투표·손지원·콘텐츠 기능으로 이동하지 않고 선택 화면을 유지한다.
 - 부주는 캐릭터 선택과 무관하게 본인 길드 표시 닉네임을 변경할 수 있다. 변경 후 앱 세션과 재실행 시 프로필은 서버의 최신 닉네임으로 동기화한다.
 - 부주 계정은 서버에서 허용한 기능만 노출하며, 캐릭터가 바뀌면 현재 대상 기준으로 참여 상태를 다시 조회한다.
-- 운영진은 부주 계정을 생성하고, 비밀번호를 재설정하거나 계정을 비활성화할 수 있다. 비밀번호 재설정·활성 상태 변경 뒤에는 기존 부주 세션을 다시 로그인시킨다.
+- 길드장은 `DEPUTY` 가입 코드를 조회·발급해 부주에게 전달한다. 부주는 `POST /api/v1/deputy-auth/register`에 코드·아이디·비밀번호·닉네임을 보내 별도 계정을 등록하고, 성공 후 `POST /api/v1/deputy-auth/login`으로 로그인한다.
+- 운영진은 부주 계정을 직접 생성하거나 가입 코드를 전달해 부주가 직접 등록하도록 할 수 있다. 비밀번호를 재설정하거나 계정을 삭제할 수 있으며, 비밀번호 재설정·삭제 뒤에는 기존 부주 세션을 다시 로그인시킨다.
+
+#### 회원 부주 세션
+
+- `GET /api/v1/member-delegations`로 내가 등록한 부주와 나에게 등록된 부주 관계를 조회한다.
+- 기본 MEMBER token으로 `GET /api/v1/member-delegations/targets`를 호출해 현재 활성 위임을 받은 회원과 각 회원의 본캐·부캐를 조회한다. 응답은 `data` 배열이며 각 항목은 `ownerUserId`, `ownerNickname`, `characters`를 포함한다. 캐릭터 항목에는 `characterKey`, `characterType`, `ownerUserId`, `ownerNickname`, `characterName`, `mainClass`, `combatPower`가 포함된다.
+- 대상 회원은 `POST /api/v1/member-delegations`에 `{ "deputyUserId": 123 }`을 보내 부주를 등록하고, `DELETE /api/v1/member-delegations/:deputyUserId`로 해제한다.
+- 부주 회원은 `POST /api/v1/member-delegations/session`에 `{ "ownerUserId": 123, "characterKey": "MAIN:123" }`을 보내 별도 token을 발급받는다. `characterKey`를 생략하면 대상 회원 본캐를 사용한다.
+- 앱은 기본 회원 token과 부주 세션 token을 Secure Storage의 별도 키에 보관한다. 대상 목록 조회와 `POST /session`은 요청별 인증 슬롯을 기본 MEMBER token으로 고정한다. 대상 선택 UI는 `/targets` 응답만 사용하며, 전환 요청 중에는 다른 선택을 막고 화면 종료 시 진행 중인 요청을 취소한다. 기존 부주 모드에서 대상이나 캐릭터를 바꿀 때도 같은 기본 token으로 목록을 다시 조회하고 새 제한 세션을 발급받는다.
+- 부주 모드에서는 대상 회원, 대상 캐릭터, 실제 로그인한 회원을 손지원 화면과 앱의 모드 표시에서 구분한다. 손지원 요청·신청·선택·취소 API는 기존 경로와 body를 유지하고 활성 MEMBER_DEPUTY token으로 호출한다. 소유자 ID나 캐릭터 종류를 요청 body에 추가하지 않는다.
+- 부주 token으로 보낸 요청의 401은 해당 token이 아직 활성 슬롯에 있을 때만 부주 세션을 폐기하고 기본 MEMBER 세션으로 복귀시킨다. 모드 전환 뒤 도착한 오래된 401 응답은 새 세션을 지우지 않는다. 기본 MEMBER token의 401은 전체 로그아웃으로 처리하며 403은 세션 만료와 별도의 권한 오류로 표시한다.
 
 #### 회원가입 화면
 
-- 로그인 화면에서 회원가입으로 진입할 수 있으며, `기존 길드 가입`과 `새 길드 생성`을 선택한다.
+- 로그인 화면에서 `기존 길드 가입`, `새 길드 생성`, `부주 가입` 중 하나를 선택한다.
+- 부주 가입은 길드장이 전달한 `DEPUTY` 코드와 아이디·비밀번호·닉네임만 입력한다. `POST /api/v1/deputy-auth/register`가 `deputy_accounts`에 계정을 만들며 일반 회원 캐릭터 프로필과 역할은 생성하지 않는다.
+- 부주 가입 코드는 일반 회원 가입 코드와 분리해 표시하고 전달한다.
 - 기존 길드 가입은 마스터가 발행한 가입 코드 입력이 필수다.
 - 새 길드 생성은 길드 이름을 입력하고 가입 코드는 입력하지 않는다. 서버가 계정을 `MASTER`로 만들고 새 길드를 함께 생성한다.
 - 가입 코드와 길드 이름의 유효성·중복 여부는 가입 API가 최종 판단
@@ -501,7 +518,7 @@ Flutter 1차 구현은 기존 V1이 아닌 안정적인 V2 API를 사용한다.
 
 #### 내 정보
 
-- 아이디 읽기 전용
+- 사용자 식별 표시는 닉네임만 사용하고 로그인 아이디는 인증 입력과 내부 세션에만 사용
 - 비밀번호 선택 변경
 - 닉네임, 직업, 주클래스, 전투력
 - 최고 치명타 확률·저항·상적/충적
@@ -518,7 +535,7 @@ Flutter 1차 구현은 기존 V1이 아닌 안정적인 V2 API를 사용한다.
 - Flutter 앱에서는 MASTER만 메뉴와 화면에 접근
 - 길드명
 - 길드원의 전투력 수정 허용 여부
-- MEMBER/ADMIN 고정 가입 코드 조회·생성·변경 및 복사
+- MEMBER/ADMIN/DEPUTY 고정 가입 코드 조회·생성·변경 및 복사
 - 처음 저장할 때 커스텀 코드를 비워두면 서버가 랜덤 코드를 생성하고, 입력하면 마스터 지정 코드로 저장
 - 가입 코드는 변경 전까지 만료되지 않으며, 변경 시 이전 코드는 즉시 폐기
 - Discord 설정은 앱 범위에서 제외하며 화면과 공개 모델에 노출하지 않음
@@ -541,7 +558,7 @@ Flutter 1차 구현은 기존 V1이 아닌 안정적인 V2 API를 사용한다.
 
 | Feature | 주요 API |
 | --- | --- |
-| 인증 | `POST /api/v1/auth/login`, `POST /api/v1/auth/register`, `GET/PUT/DELETE /api/users/me` |
+| 인증 | `POST /api/v1/auth/login`, `POST /api/v1/auth/register`, `POST /api/v1/deputy-auth/register`, `GET/PUT/DELETE /api/users/me` |
 | 사용자 | `GET /api/users`, `PUT /api/admin/users/:id/role`, `PUT /api/admin/guild/master`, `PUT /api/admin/users/:id/reset-password`, `DELETE /api/admin/users/:id` |
 | 공통 | `GET /api/time`, `GET/POST /api/settings`, `GET/POST /api/invites` |
 | 보스 정의 | `GET /api/custom-bosses`, `POST /api/custom-bosses`, `POST /api/custom-bosses/reorder`, `DELETE /api/custom-bosses/:id` |
@@ -549,7 +566,8 @@ Flutter 1차 구현은 기존 V1이 아닌 안정적인 V2 API를 사용한다.
 | OCR | `GET /api/ocr/templates`, `POST /api/ocr/boss-schedule` |
 | 일정 참여 | `GET/PUT /api/v1/participation-targets` (`bossDefinitionIds`), `GET /api/participants`, `GET /api/participation-states`, `POST /api/participants/:boss` (대상 지정 시 `characterKey`) |
 | 보스 투표 | `GET /api/v1/boss-votes?characterKey=...`, `POST /api/v1/boss-votes/manual`, `PUT /api/v1/boss-votes/:voteKey/participation` (선택적 `characterKey`), `DELETE /api/v1/boss-votes/:voteKey` |
-| 부주 계정 | `POST /api/v1/deputy-auth/login`, `/api/v1/deputy-accounts`, `/api/v1/deputy/me`, `/api/v1/deputy/characters`, `/api/v1/deputy/active-character` |
+| 부주 계정 | `POST /api/v1/deputy-auth/register`, `POST /api/v1/deputy-auth/login`, `/api/v1/deputy-accounts`, `/api/v1/deputy/me`, `/api/v1/deputy/characters`, `/api/v1/deputy/active-character` |
+| 회원 부주 | `GET/POST /api/v1/member-delegations`, `GET /api/v1/member-delegations/targets`, `DELETE /api/v1/member-delegations/:deputyUserId`, `POST /api/v1/member-delegations/session` |
 | 투표 통계 | `GET /api/vote-stats`, `GET /api/vote-member-rates`, `POST /api/vote-participants/:voteKey`, `DELETE /api/vote-participants/:voteKey/users/:userId` |
 | 공지 | `/api/notices/rules`, `/api/notices/price-guides`, `/api/notices/prices`, `/api/notices/boss-controls` |
 | 손지원 | `/api/support-requests`, `/api/support-requests/:id/status`, `/api/support-requests/:id/applications`, `/api/support-requests/:requestId/applications/:applicationId`, `/api/support-requests/:requestId/select/:applicationId` |
@@ -563,19 +581,24 @@ Flutter 1차 구현은 기존 V1이 아닌 안정적인 V2 API를 사용한다.
 - 길드원 캐릭터 키는 `MAIN:<userId>` 또는 `ALTERNATE:<userId>`다. 일반 회원은 보스 투표 조회의 `characterKey` query와 참여 body의 `characterKey`로 같은 길드 캐릭터를 지정할 수 있다. 생략하면 본캐이며 서버가 길드와 활성 캐릭터 여부를 검증한다.
 - 부주 계정 로그인 응답에는 `token`, `activeCharacter`, `permissions`가 포함된다. 캐릭터 선택 목록은 `GET /api/v1/deputy/characters`, 현재 선택 조회는 `GET /api/v1/deputy/active-character`, 변경은 `PUT /api/v1/deputy/active-character`에 `{ "characterKey": "MAIN:123" }`을 보낸다.
 - 부주 본인 프로필은 `GET /api/v1/deputy/me`로 조회하고, `PUT /api/v1/deputy/me`에 `{ "nickname": "새 닉네임" }`을 보내 닉네임을 변경한다. 캐릭터 선택 전에도 허용하며, 변경 뒤 세션 표시와 자동 로그인 복원 시 최신 닉네임을 반영한다.
-- 운영진의 부주 계정 관리는 `GET/POST /api/v1/deputy-accounts`, 비밀번호 재설정은 `PUT /api/v1/deputy-accounts/:id/password`, 활성 상태 변경은 `PUT /api/v1/deputy-accounts/:id/active`를 사용한다.
+- 부주 계정 등록은 `POST /api/v1/deputy-auth/register`에 `{ "code": "...", "username": "...", "password": "...", "nickname": "..." }`를 보낸다. 코드는 `DEPUTY` 역할이어야 하며 일반 회원 가입 endpoint에서는 사용할 수 없다.
+- 운영진의 부주 계정 관리는 `GET/POST /api/v1/deputy-accounts`, 비밀번호 재설정은 `PUT /api/v1/deputy-accounts/:id/password`, 삭제는 `DELETE /api/v1/deputy-accounts/:id`를 사용한다. 삭제 성공은 `204 No Content`이며 기존 부주 token은 다음 요청에서 거절된다.
 - `boss-votes` 참여자에서 대리 투표는 `votedBy`의 계정 종류·ID·닉네임으로 실제 행위자를 표시한다. 대상 캐릭터 이름과 행위자 이름은 서로 다른 필드로 UI에 나타낸다.
 - `characterKey`를 이용한 일반 회원 대리 투표에는 사전 위임 등록이 필요하지 않다. 부주 principal은 서버에서 선택한 캐릭터만 사용할 수 있으며 허용되지 않은 API는 화면 노출 여부와 관계없이 거절된다.
+- 회원 부주 세션은 `MEMBER_DEPUTY` principal로 구분한다. 위임 관계가 해제되거나 대상·부주 회원이 더 이상 활성 `MEMBER`가 아니면 서버가 세션을 거절하므로 앱은 로컬 token을 즉시 삭제한다.
+- `GET /api/v1/member-delegations/targets`는 기본 MEMBER token으로만 호출한다. 서버가 활성 위임 관계가 있는 대상 회원과 그 회원의 활성 캐릭터만 반환한다. 회원/캐릭터 전환은 기본 MEMBER token으로 `POST /api/v1/member-delegations/session`을 다시 호출해 새 제한 token을 발급받는다.
 
 고정 가입 코드 계약은 다음을 기준으로 한다.
 
-- `GET /api/invites` 응답: `{invites: [{inviteCode, role}]}`; 아직 생성하지 않은 역할은 목록에서 생략할 수 있다.
-- `POST /api/invites` 요청: `targetRole`과 선택 값 `customCode`
+- `GET /api/v1/auth/invites` 응답: `{data: [{inviteCode, role}]}`; 아직 생성하지 않은 역할은 목록에서 생략할 수 있다. legacy 경로는 `GET /api/invites`다.
+- 가입 코드의 `role`과 `targetRole`은 `MEMBER`, `ADMIN`, `DEPUTY`를 지원한다. 길드장만 조회·발급할 수 있다.
+- `POST /api/v1/auth/invites` 요청: `targetRole`과 선택 값 `customCode`; legacy 경로는 `POST /api/invites`다.
 - 처음 저장할 때 `customCode`가 비어 있으면 서버가 충돌하지 않는 랜덤 고정 코드를 생성한다.
 - `POST /api/invites`는 역할별 고정 코드를 생성하거나 변경하며, 응답은 `inviteCode`, `role`이다.
 - 코드는 만료되지 않고 여러 번 사용할 수 있으며, 변경 성공 시 이전 코드는 즉시 가입에 사용할 수 없다.
 - `POST /api/v1/auth/register` 요청은 `mode`를 사용한다.
-- `mode=JOIN_GUILD`이면 `code`가 필요하고 가입 API가 코드에 연결된 역할을 결정한다.
+- `mode=JOIN_GUILD`이면 `code`가 필요하고 가입 API가 MEMBER 또는 ADMIN 역할을 결정한다. DEPUTY 코드는 이 경로에서 사용할 수 없다.
+- 부주 가입은 `POST /api/v1/deputy-auth/register`로 별도 처리하며 `DEPUTY` principal 계정만 생성한다.
 - `mode=CREATE_GUILD`이면 `guild_name`이 필요하며 서버가 새 길드와 `MASTER` 계정을 transaction으로 생성한다.
 - `PUT /api/admin/guild/master` 요청은 `{target_user_id}`를 사용한다.
 - 길드장 위임은 현재 `MASTER`만 실행할 수 있고, 같은 길드의 `MEMBER`/`ADMIN` 대상만 허용한다.
@@ -798,6 +821,8 @@ SiegeStatus
 | 그 밖의 기능 | 접근 불가 |
 
 부주 계정이 사용할 캐릭터는 길드 내 활성 본캐·부캐 중 하나를 선택한다. 선택 변경은 해당 부주 계정에만 적용되며 다른 부주 계정이나 본주 계정의 선택 상태를 바꾸지 않는다.
+
+`MEMBER_DEPUTY` 세션도 위와 같은 기능 범위를 사용한다. 단, 대상 회원이 직접 등록한 위임 관계와 대상 회원 소유 캐릭터만 선택할 수 있으며, 실제 로그인한 회원의 ID를 행위자로 표시한다.
 
 ## 9. 백엔드 분리 전 선행 보완 사항
 

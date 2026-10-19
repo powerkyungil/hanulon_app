@@ -137,7 +137,6 @@ class _NoticeScreenState extends ConsumerState<NoticeScreen> {
     AsyncValue<List<GuildMember>> members,
     bool canManage,
   ) {
-    final scheme = Theme.of(context).colorScheme;
     final palette = context.appPalette;
     return AppCard(
       emphasized: true,
@@ -154,7 +153,10 @@ class _NoticeScreenState extends ConsumerState<NoticeScreen> {
                 ),
                 child: Padding(
                   padding: const EdgeInsets.all(AppSpacing.space3),
-                  child: Icon(Icons.campaign_rounded, color: scheme.primary),
+                  child: Icon(
+                    Icons.campaign_rounded,
+                    color: context.appPalette.primaryText,
+                  ),
                 ),
               ),
               const SizedBox(width: AppSpacing.space3),
@@ -173,7 +175,9 @@ class _NoticeScreenState extends ConsumerState<NoticeScreen> {
               ),
               StatusTag(
                 label: canManage ? '관리 가능' : '읽기 전용',
-                foregroundColor: canManage ? palette.success : scheme.primary,
+                foregroundColor: canManage
+                    ? palette.success
+                    : context.appPalette.primaryText,
                 backgroundColor: canManage
                     ? palette.successSoft
                     : palette.primarySoft,
@@ -203,7 +207,7 @@ class _NoticeScreenState extends ConsumerState<NoticeScreen> {
                     label: '${member.nickname} · ${member.role.label}',
                     foregroundColor: isMaster
                         ? palette.warning
-                        : scheme.primary,
+                        : context.appPalette.primaryText,
                     backgroundColor: isMaster
                         ? palette.warningSoft
                         : palette.primarySoft,
@@ -515,7 +519,7 @@ class _NoticeScreenState extends ConsumerState<NoticeScreen> {
                 ),
                 StatusTag(
                   label: '통제 없음',
-                  foregroundColor: Theme.of(context).colorScheme.primary,
+                  foregroundColor: context.appPalette.primaryText,
                   backgroundColor: palette.primarySoft,
                 ),
               ],
@@ -805,9 +809,9 @@ class _NoticeScreenState extends ConsumerState<NoticeScreen> {
     if (normalized == '#f8fafc' || normalized == '#d1d5db') {
       return palette.isDark
           ? const Color(0xFFF8FAFC)
-          : Theme.of(context).colorScheme.primary;
+          : context.appPalette.primaryText;
     }
-    return colors[normalized] ?? Theme.of(context).colorScheme.primary;
+    return colors[normalized] ?? context.appPalette.primaryText;
   }
 
   (Color, Color) _controlColors(String status) {
@@ -815,7 +819,7 @@ class _NoticeScreenState extends ConsumerState<NoticeScreen> {
     return switch (status) {
       'CONTROL' => (palette.danger, palette.dangerSoft),
       'ALLY_ONLY' => (palette.warning, palette.warningSoft),
-      _ => (Theme.of(context).colorScheme.primary, palette.primarySoft),
+      _ => (context.appPalette.primaryText, palette.primarySoft),
     };
   }
 

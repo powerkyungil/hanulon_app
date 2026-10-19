@@ -360,7 +360,7 @@ class _ContentGroupsScreenState extends ConsumerState<ContentGroupsScreen> {
                         child: Icon(
                           Icons.account_tree_outlined,
                           size: 20,
-                          color: Theme.of(context).colorScheme.primary,
+                          color: context.appPalette.primaryText,
                         ),
                       ),
                     ),
@@ -649,7 +649,7 @@ class _OverviewCard extends StatelessWidget {
                   padding: const EdgeInsets.all(AppSpacing.space3),
                   child: Icon(
                     Icons.account_tree_rounded,
-                    color: Theme.of(context).colorScheme.primary,
+                    color: context.appPalette.primaryText,
                   ),
                 ),
               ),
@@ -772,7 +772,7 @@ class _MemberRow extends StatelessWidget {
       leading: CircleAvatar(
         radius: 18,
         backgroundColor: context.appPalette.primarySoft,
-        foregroundColor: Theme.of(context).colorScheme.primary,
+        foregroundColor: context.appPalette.primaryText,
         child: Text(
           member.nickname.characters.firstOrNull ?? '?',
           style: AppTextStyles.label.copyWith(fontWeight: FontWeight.w700),
@@ -902,9 +902,7 @@ class _GroupMembersSheetState extends ConsumerState<_GroupMembersSheet> {
                               leading: CircleAvatar(
                                 radius: 19,
                                 backgroundColor: context.appPalette.primarySoft,
-                                foregroundColor: Theme.of(
-                                  context,
-                                ).colorScheme.primary,
+                                foregroundColor: context.appPalette.primaryText,
                                 child: Text('${index + 1}'),
                               ),
                               title: Text(

@@ -11,6 +11,7 @@ class AppThemePalette extends ThemeExtension<AppThemePalette> {
     required this.cardBorder,
     required this.shadow,
     required this.primarySoft,
+    required this.primaryText,
     required this.accent,
     required this.accentSoft,
     required this.success,
@@ -38,6 +39,11 @@ class AppThemePalette extends ThemeExtension<AppThemePalette> {
   final Color cardBorder;
   final Color shadow;
   final Color primarySoft;
+
+  /// Primary hue darkened (or lightened on dark themes) for text and icons.
+  /// Use `ColorScheme.primary` for fills and this for foreground content so
+  /// every theme keeps WCAG AA contrast.
+  final Color primaryText;
   final Color accent;
   final Color accentSoft;
   final Color success;
@@ -81,6 +87,7 @@ class AppThemePalette extends ThemeExtension<AppThemePalette> {
     Color? cardBorder,
     Color? shadow,
     Color? primarySoft,
+    Color? primaryText,
     Color? accent,
     Color? accentSoft,
     Color? success,
@@ -108,6 +115,7 @@ class AppThemePalette extends ThemeExtension<AppThemePalette> {
       cardBorder: cardBorder ?? this.cardBorder,
       shadow: shadow ?? this.shadow,
       primarySoft: primarySoft ?? this.primarySoft,
+      primaryText: primaryText ?? this.primaryText,
       accent: accent ?? this.accent,
       accentSoft: accentSoft ?? this.accentSoft,
       success: success ?? this.success,
@@ -144,6 +152,7 @@ class AppThemePalette extends ThemeExtension<AppThemePalette> {
       cardBorder: Color.lerp(cardBorder, other.cardBorder, t)!,
       shadow: Color.lerp(shadow, other.shadow, t)!,
       primarySoft: Color.lerp(primarySoft, other.primarySoft, t)!,
+      primaryText: Color.lerp(primaryText, other.primaryText, t)!,
       accent: Color.lerp(accent, other.accent, t)!,
       accentSoft: Color.lerp(accentSoft, other.accentSoft, t)!,
       success: Color.lerp(success, other.success, t)!,

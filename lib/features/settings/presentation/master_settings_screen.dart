@@ -121,7 +121,7 @@ class _MasterSettingsScreenState extends ConsumerState<MasterSettingsScreen> {
                   padding: const EdgeInsets.all(AppSpacing.space3),
                   child: Icon(
                     Icons.admin_panel_settings_rounded,
-                    color: scheme.primary,
+                    color: context.appPalette.primaryText,
                     size: 27,
                   ),
                 ),
@@ -518,7 +518,7 @@ class _InviteResult extends StatelessWidget {
                 ),
                 StatusTag(
                   label: invite.role.label,
-                  foregroundColor: scheme.primary,
+                  foregroundColor: context.appPalette.primaryText,
                   backgroundColor: palette.primarySoft,
                 ),
               ],
@@ -527,7 +527,7 @@ class _InviteResult extends StatelessWidget {
             SelectableText(
               invite.code,
               style: AppTextStyles.bodyStrong.copyWith(
-                color: scheme.primary,
+                color: context.appPalette.primaryText,
                 letterSpacing: 1.1,
               ),
             ),

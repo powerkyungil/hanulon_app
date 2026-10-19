@@ -31,6 +31,10 @@ void main() {
     );
     await tester.pumpAndSettle();
 
+    expect(find.text('프레이야'), findsWidgets);
+    expect(find.text('freya'), findsNothing);
+    expect(find.text('아이디'), findsNothing);
+
     final deleteButton = find.byKey(
       const ValueKey<String>('account-delete-button'),
     );

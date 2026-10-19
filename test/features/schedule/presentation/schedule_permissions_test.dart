@@ -27,15 +27,22 @@ void main() {
     SharedPreferences.setMockInitialValues(<String, Object>{});
   });
 
-  testWidgets('일반 길드원에게 일정 등록·컷·멍·개별 삭제를 표시한다', (tester) async {
+  testWidgets('일반 길드원은 일정 카드에서 관리 시트로 컷·멍·개별 삭제를 사용한다', (tester) async {
     await tester.pumpWidget(_buildApp(const ScheduleScreen()));
     await tester.pumpAndSettle();
 
     expect(find.byTooltip('보스 시간 입력'), findsOneWidget);
+    expect(find.byTooltip('일정 관리'), findsNothing);
+    // 카드에는 관리 버튼을 두지 않고 기존 관리 바텀시트에서 제공한다.
+    expect(find.text('컷'), findsNothing);
+    expect(find.byTooltip('삭제'), findsNothing);
+
+    await tester.tap(find.text('파르바'));
+    await tester.pumpAndSettle();
+
     expect(find.text('컷'), findsOneWidget);
     expect(find.text('멍'), findsOneWidget);
-    expect(find.byTooltip('삭제'), findsOneWidget);
-    expect(find.byTooltip('일정 관리'), findsNothing);
+    expect(find.byTooltip('일정 삭제'), findsOneWidget);
   });
 
   testWidgets('다음 일정은 NEXT로 강조하고 진입 시 해당 위치로 이동한다', (tester) async {
@@ -54,7 +61,7 @@ void main() {
     expect(scrollableState.position.pixels, greaterThan(0));
   });
 
-  testWidgets('NEXT 아이콘은 가장 왼쪽에 두고 유형 배지와 색상을 유지한다', (tester) async {
+  testWidgets('NEXT 라벨은 가장 왼쪽에 두고 유형 배지와 색상을 유지한다', (tester) async {
     final repository = _FakeScheduleRepository(includeFuture: true);
     await tester.pumpWidget(
       _buildApp(const ScheduleScreen(), repository: repository),
@@ -77,8 +84,8 @@ void main() {
     );
     expect(regularBadge.left, closeTo(regularBoss.left, 0.1));
 
-    final nextIcon = tester.getRect(
-      find.byKey(ValueKey<String>('schedule-next-icon-$nextVoteKey')),
+    final nextLabel = tester.getRect(
+      find.byKey(ValueKey<String>('schedule-next-label-$nextVoteKey')),
     );
     final nextBadgeRect = tester.getRect(
       find.byKey(ValueKey<String>('schedule-type-$nextVoteKey')),
@@ -86,12 +93,11 @@ void main() {
     final nextBoss = tester.getRect(
       find.byKey(ValueKey<String>('schedule-boss-$nextVoteKey')),
     );
-    expect(nextIcon.left, closeTo(nextBoss.left, 0.1));
-    expect(nextBadgeRect.left, greaterThan(nextIcon.right));
+    expect(nextLabel.left, closeTo(nextBoss.left, 0.1));
+    expect(nextBadgeRect.left, greaterThan(nextLabel.right));
 
     final heroCard = tester.getRect(find.byType(AppHeroCard));
-    final nextLabel = tester.getRect(find.text('NEXT'));
-    expect(nextLabel.center.dx, greaterThan(heroCard.center.dx));
+    expect(nextLabel.center.dx, lessThan(heroCard.center.dx));
 
     final nextBadge = tester.widget<StatusTag>(
       find.byKey(ValueKey<String>('schedule-type-$nextVoteKey')),

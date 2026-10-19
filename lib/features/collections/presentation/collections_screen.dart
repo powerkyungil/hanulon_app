@@ -171,7 +171,6 @@ class _CollectionsScreenState extends ConsumerState<CollectionsScreen> {
 
   Widget _buildSummary(CollectionOverview overview, int currentUserId) {
     final palette = context.appPalette;
-    final scheme = Theme.of(context).colorScheme;
     return AppCard(
       emphasized: true,
       child: Column(
@@ -186,7 +185,10 @@ class _CollectionsScreenState extends ConsumerState<CollectionsScreen> {
                 ),
                 child: Padding(
                   padding: const EdgeInsets.all(AppSpacing.space3),
-                  child: Icon(Icons.inventory_2_rounded, color: scheme.primary),
+                  child: Icon(
+                    Icons.inventory_2_rounded,
+                    color: context.appPalette.primaryText,
+                  ),
                 ),
               ),
               const SizedBox(width: AppSpacing.space3),
@@ -368,7 +370,7 @@ class _CollectionsScreenState extends ConsumerState<CollectionsScreen> {
             leading: CircleAvatar(
               radius: 18,
               backgroundColor: context.appPalette.primarySoft,
-              foregroundColor: Theme.of(context).colorScheme.primary,
+              foregroundColor: context.appPalette.primaryText,
               child: Text(
                 '${index + 1}',
                 style: AppTextStyles.label.copyWith(
@@ -394,7 +396,7 @@ class _CollectionsScreenState extends ConsumerState<CollectionsScreen> {
                     child: Text(
                       '전투력 ${_formatNumber(member.combatPower)}',
                       style: AppTextStyles.caption.copyWith(
-                        color: Theme.of(context).colorScheme.primary,
+                        color: context.appPalette.primaryText,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
@@ -634,7 +636,7 @@ class _CollectionsScreenState extends ConsumerState<CollectionsScreen> {
                             Text(
                               '${(completionRate * 100).round()}%',
                               style: AppTextStyles.bodyStrong.copyWith(
-                                color: Theme.of(context).colorScheme.primary,
+                                color: context.appPalette.primaryText,
                               ),
                             ),
                           ],
@@ -1038,7 +1040,9 @@ class _LargeCompletionCheckbox extends StatelessWidget {
           Text(
             completed ? '달성' : '미달성',
             style: AppTextStyles.caption.copyWith(
-              color: completed ? scheme.primary : scheme.onSurfaceVariant,
+              color: completed
+                  ? context.appPalette.primaryText
+                  : scheme.onSurfaceVariant,
               fontWeight: FontWeight.w700,
             ),
           ),
@@ -1075,7 +1079,7 @@ class _PriorityLabel extends StatelessWidget {
           '${priority!.isExcluded ? ' · 후순위' : ''}',
       foregroundColor: priority!.isExcluded
           ? palette.warning
-          : Theme.of(context).colorScheme.primary,
+          : context.appPalette.primaryText,
       backgroundColor: priority!.isExcluded
           ? palette.warningSoft
           : palette.primarySoft,
@@ -1243,9 +1247,7 @@ class _ItemMembersSheetState extends ConsumerState<_ItemMembersSheet> {
                         leading: CircleAvatar(
                           radius: 19,
                           backgroundColor: context.appPalette.primarySoft,
-                          foregroundColor: Theme.of(
-                            context,
-                          ).colorScheme.primary,
+                          foregroundColor: context.appPalette.primaryText,
                           child: Text(
                             '$guildRank',
                             style: AppTextStyles.label.copyWith(
@@ -1267,7 +1269,7 @@ class _ItemMembersSheetState extends ConsumerState<_ItemMembersSheet> {
                               Text(
                                 '1순위',
                                 style: AppTextStyles.caption.copyWith(
-                                  color: Theme.of(context).colorScheme.primary,
+                                  color: context.appPalette.primaryText,
                                   fontWeight: FontWeight.w700,
                                 ),
                               ),

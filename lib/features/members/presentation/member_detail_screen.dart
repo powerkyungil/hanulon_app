@@ -101,7 +101,7 @@ class _MemberHero extends StatelessWidget {
           CircleAvatar(
             radius: 30,
             backgroundColor: palette.primarySoft,
-            foregroundColor: scheme.primary,
+            foregroundColor: context.appPalette.primaryText,
             child: Text(
               member.nickname.characters.firstOrNull ?? '?',
               style: AppTextStyles.sectionTitle,
@@ -233,7 +233,6 @@ class _AlternateCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = context.appPalette;
-    final scheme = Theme.of(context).colorScheme;
     return DecoratedBox(
       decoration: BoxDecoration(
         color: palette.primarySoft.withValues(alpha: 0.62),
@@ -243,7 +242,10 @@ class _AlternateCard extends StatelessWidget {
         padding: const EdgeInsets.all(AppSpacing.space3),
         child: Row(
           children: <Widget>[
-            Icon(Icons.switch_account_outlined, color: scheme.primary),
+            Icon(
+              Icons.switch_account_outlined,
+              color: context.appPalette.primaryText,
+            ),
             const SizedBox(width: AppSpacing.space3),
             Expanded(
               child: Column(
@@ -472,14 +474,13 @@ class _DetailSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
     return AppCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
           Row(
             children: <Widget>[
-              Icon(icon, color: scheme.primary),
+              Icon(icon, color: context.appPalette.primaryText),
               const SizedBox(width: AppSpacing.space2),
               Expanded(child: Text(title, style: AppTextStyles.cardTitle)),
               if (subtitle != null)
@@ -505,7 +506,7 @@ class _RoleTag extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final (foreground, background) = switch (role) {
       UserRole.master => (palette.warning, palette.warningSoft),
-      UserRole.admin => (scheme.primary, palette.primarySoft),
+      UserRole.admin => (context.appPalette.primaryText, palette.primarySoft),
       _ => (scheme.onSurfaceVariant, palette.surfaceSubtle),
     };
     return StatusTag(

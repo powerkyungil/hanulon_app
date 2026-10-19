@@ -18,6 +18,7 @@ import '../features/collections/presentation/collections_screen.dart';
 import '../features/content_groups/presentation/content_groups_screen.dart';
 import '../features/home/presentation/home_screen.dart';
 import '../features/more/presentation/more_screen.dart';
+import '../features/member_delegations/presentation/member_delegations_screen.dart';
 import '../features/members/presentation/member_detail_screen.dart';
 import '../features/members/presentation/members_screen.dart';
 import '../features/notice/presentation/notice_screen.dart';
@@ -73,79 +74,8 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           RegisterScreen(inviteCode: state.uri.queryParameters['code'] ?? ''),
         ),
       ),
-      GoRoute(
-        path: '/profile',
-        name: 'profile',
-        pageBuilder: (_, state) =>
-            _noTransitionPage(state, const ProfileScreen()),
-      ),
-      GoRoute(
-        path: '/members',
-        name: 'members',
-        pageBuilder: (_, state) =>
-            _noTransitionPage(state, const MembersScreen()),
-        routes: <RouteBase>[
-          GoRoute(
-            path: ':memberId',
-            name: 'memberDetail',
-            pageBuilder: (_, state) => _noTransitionPage(
-              state,
-              MemberDetailScreen(
-                memberId:
-                    int.tryParse(state.pathParameters['memberId'] ?? '') ?? 0,
-              ),
-            ),
-          ),
-        ],
-      ),
-      GoRoute(
-        path: '/schedule/create',
-        name: 'scheduleCreate',
-        pageBuilder: (_, state) =>
-            _noTransitionPage(state, const ScheduleCreateScreen()),
-      ),
-      GoRoute(
-        path: '/notices',
-        name: 'notices',
-        pageBuilder: (_, state) =>
-            _noTransitionPage(state, const NoticeScreen()),
-      ),
-      GoRoute(
-        path: '/collections',
-        name: 'collections',
-        pageBuilder: (_, state) =>
-            _noTransitionPage(state, const CollectionsScreen()),
-      ),
-      GoRoute(
-        path: '/content-groups',
-        name: 'contentGroups',
-        pageBuilder: (_, state) =>
-            _noTransitionPage(state, const ContentGroupsScreen()),
-      ),
-      GoRoute(
-        path: '/siege',
-        name: 'siege',
-        pageBuilder: (_, state) =>
-            _noTransitionPage(state, const SiegeScreen()),
-      ),
-      GoRoute(
-        path: '/support',
-        name: 'support',
-        pageBuilder: (_, state) =>
-            _noTransitionPage(state, const SupportScreen()),
-      ),
-      GoRoute(
-        path: '/settings',
-        name: 'settings',
-        pageBuilder: (_, state) =>
-            _noTransitionPage(state, const MasterSettingsScreen()),
-      ),
-      GoRoute(
-        path: '/deputy-accounts',
-        name: 'deputyAccounts',
-        pageBuilder: (_, state) =>
-            _noTransitionPage(state, const DeputyAccountsScreen()),
-      ),
+      // Feature screens live inside the shell branches so the bottom
+      // navigation stays visible while they are open.
       StatefulShellRoute.indexedStack(
         pageBuilder: (_, state, navigationShell) => _noTransitionPage(
           state,
@@ -180,6 +110,12 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                   ),
                 ),
               ),
+              GoRoute(
+                path: '/schedule/create',
+                name: 'scheduleCreate',
+                pageBuilder: (_, state) =>
+                    _noTransitionPage(state, const ScheduleCreateScreen()),
+              ),
             ],
           ),
           StatefulShellBranch(
@@ -199,6 +135,82 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                 name: 'more',
                 pageBuilder: (_, state) =>
                     _noTransitionPage(state, const MoreScreen()),
+              ),
+              GoRoute(
+                path: '/profile',
+                name: 'profile',
+                pageBuilder: (_, state) =>
+                    _noTransitionPage(state, const ProfileScreen()),
+              ),
+              GoRoute(
+                path: '/member-delegations',
+                name: 'memberDelegations',
+                pageBuilder: (_, state) =>
+                    _noTransitionPage(state, const MemberDelegationsScreen()),
+              ),
+              GoRoute(
+                path: '/members',
+                name: 'members',
+                pageBuilder: (_, state) =>
+                    _noTransitionPage(state, const MembersScreen()),
+                routes: <RouteBase>[
+                  GoRoute(
+                    path: ':memberId',
+                    name: 'memberDetail',
+                    pageBuilder: (_, state) => _noTransitionPage(
+                      state,
+                      MemberDetailScreen(
+                        memberId:
+                            int.tryParse(
+                              state.pathParameters['memberId'] ?? '',
+                            ) ??
+                            0,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              GoRoute(
+                path: '/notices',
+                name: 'notices',
+                pageBuilder: (_, state) =>
+                    _noTransitionPage(state, const NoticeScreen()),
+              ),
+              GoRoute(
+                path: '/collections',
+                name: 'collections',
+                pageBuilder: (_, state) =>
+                    _noTransitionPage(state, const CollectionsScreen()),
+              ),
+              GoRoute(
+                path: '/content-groups',
+                name: 'contentGroups',
+                pageBuilder: (_, state) =>
+                    _noTransitionPage(state, const ContentGroupsScreen()),
+              ),
+              GoRoute(
+                path: '/siege',
+                name: 'siege',
+                pageBuilder: (_, state) =>
+                    _noTransitionPage(state, const SiegeScreen()),
+              ),
+              GoRoute(
+                path: '/support',
+                name: 'support',
+                pageBuilder: (_, state) =>
+                    _noTransitionPage(state, const SupportScreen()),
+              ),
+              GoRoute(
+                path: '/settings',
+                name: 'settings',
+                pageBuilder: (_, state) =>
+                    _noTransitionPage(state, const MasterSettingsScreen()),
+              ),
+              GoRoute(
+                path: '/deputy-accounts',
+                name: 'deputyAccounts',
+                pageBuilder: (_, state) =>
+                    _noTransitionPage(state, const DeputyAccountsScreen()),
               ),
             ],
           ),
@@ -232,7 +244,11 @@ String? _redirectForSession(Session? session, String path) {
     return '/deputy/characters';
   }
 
-  if (session.isDeputy && _deputyForbiddenPath(path)) return '/home';
+  if (session.isDelegated && _deputyForbiddenPath(path)) return '/home';
+  if (path == '/member-delegations' &&
+      !RoleGuard.canManageMemberDelegations(session.role)) {
+    return '/home';
+  }
   if (path == '/settings' && !RoleGuard.isMaster(session.role)) return '/home';
   if (path == '/deputy-accounts' &&
       !RoleGuard.canManageDeputyAccounts(session.role)) {
@@ -249,7 +265,8 @@ bool _deputyForbiddenPath(String path) {
       path == '/collections' ||
       path == '/siege' ||
       path == '/schedule/create' ||
-      path == '/deputy-accounts';
+      path == '/deputy-accounts' ||
+      path == '/member-delegations';
 }
 
 Page<void> _noTransitionPage(GoRouterState state, Widget child) {

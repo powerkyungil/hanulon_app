@@ -248,7 +248,7 @@ class _AccountCard extends StatelessWidget {
             children: <Widget>[
               CircleAvatar(
                 backgroundColor: palette.primarySoft,
-                foregroundColor: Theme.of(context).colorScheme.primary,
+                foregroundColor: context.appPalette.primaryText,
                 child: const Icon(Icons.badge_outlined),
               ),
               const SizedBox(width: AppSpacing.space3),

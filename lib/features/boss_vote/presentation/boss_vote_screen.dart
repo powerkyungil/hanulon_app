@@ -14,6 +14,7 @@ import '../../../core/time/seoul_datetime.dart';
 import '../../../core/time/server_clock.dart';
 import '../../../core/widgets/app_button.dart';
 import '../../../core/widgets/app_card.dart';
+import '../../../core/widgets/confirm_dialog.dart';
 import '../../../core/widgets/empty_view.dart';
 import '../../../core/widgets/error_view.dart';
 import '../../../core/widgets/app_text_field.dart';
@@ -21,6 +22,7 @@ import '../../../core/widgets/status_tag.dart';
 import '../../auth/application/auth_controller.dart';
 import '../../auth/domain/user_role.dart';
 import '../../characters/presentation/character_target_selector.dart';
+import '../../schedule/presentation/schedule_formatting.dart';
 import '../application/boss_vote_controller.dart';
 import '../domain/manual_vote_input.dart';
 import '../domain/vote_boss.dart';
@@ -51,10 +53,26 @@ class _BossVoteScreenState extends ConsumerState<BossVoteScreen> {
         title: const Text('보스 참여 투표'),
         actions: <Widget>[
           if (canManage)
-            IconButton(
-              onPressed: _showManualVoteSheet,
-              tooltip: '수동 투표 추가',
-              icon: const Icon(Icons.add_task_outlined),
+            Padding(
+              padding: const EdgeInsets.only(right: AppSpacing.space2),
+              child: Tooltip(
+                message: '수동 투표 추가',
+                child: FilledButton.tonal(
+                  onPressed: _showManualVoteSheet,
+                  style: FilledButton.styleFrom(
+                    minimumSize: const Size(56, 40),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.space3,
+                    ),
+                    backgroundColor: context.appPalette.primarySoft,
+                    foregroundColor: context.appPalette.primaryText,
+                    textStyle: AppTextStyles.label.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  child: const Text('수동 추가'),
+                ),
+              ),
             ),
         ],
       ),
@@ -110,7 +128,7 @@ class _BossVoteScreenState extends ConsumerState<BossVoteScreen> {
           AppSpacing.screenHorizontal,
           AppSpacing.space2,
           AppSpacing.screenHorizontal,
-          AppSpacing.floatingNavigationClearance,
+          AppSpacing.bottomNavigationClearance,
         ),
         children: <Widget>[
           SegmentedButton<_VoteDay>(
@@ -131,9 +149,19 @@ class _BossVoteScreenState extends ConsumerState<BossVoteScreen> {
             },
             showSelectedIcon: false,
           ),
-          const SizedBox(height: AppSpacing.space5),
+          const SizedBox(height: AppSpacing.space3),
+          _VoteSummary(
+            dayLabel: switch (_selectedDay) {
+              _VoteDay.today => '오늘',
+              _VoteDay.tomorrow => '내일',
+              _VoteDay.past => '지난',
+            },
+            total: items.length,
+            joined: items.where((item) => item.joined).length,
+          ),
+          const SizedBox(height: AppSpacing.space3),
           const CharacterTargetSelector(),
-          const SizedBox(height: AppSpacing.space5),
+          const SizedBox(height: AppSpacing.space4),
           if (items.isEmpty)
             const Padding(
               padding: EdgeInsets.only(top: AppSpacing.space8),
@@ -181,6 +209,16 @@ class _BossVoteScreenState extends ConsumerState<BossVoteScreen> {
   }
 
   Future<void> _toggle(VoteBoss item) async {
+    if (item.joined) {
+      final confirmed = await showAppConfirmDialog(
+        context,
+        title: '참여를 취소할까요?',
+        message: '${item.boss} 참여 표시를 취소합니다. 마감 전까지 다시 참여할 수 있어요.',
+        confirmLabel: '참여 취소',
+        cancelLabel: '유지',
+      );
+      if (!confirmed || !mounted) return;
+    }
     setState(() => _busyVoteKey = item.voteKey);
     try {
       final joined = await ref
@@ -430,7 +468,7 @@ class _ParticipantTile extends StatelessWidget {
                   Text(
                     actor == null
                         ? '직접 투표'
-                        : '대신 투표한 계정 · ${actor.nickname.isEmpty ? actor.label : actor.nickname}',
+                        : '행위자 · ${actor.nickname.isEmpty ? actor.label : '${actor.nickname} (${actor.label})'}',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: AppTextStyles.caption.copyWith(
@@ -443,6 +481,38 @@ class _ParticipantTile extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+class _VoteSummary extends StatelessWidget {
+  const _VoteSummary({
+    required this.dayLabel,
+    required this.total,
+    required this.joined,
+  });
+
+  final String dayLabel;
+  final int total;
+  final int joined;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final strong = TextStyle(
+      color: scheme.onSurface,
+      fontWeight: FontWeight.w700,
+    );
+    return Text.rich(
+      TextSpan(
+        text: '$dayLabel 투표 ',
+        children: <InlineSpan>[
+          TextSpan(text: '$total개', style: strong),
+          const TextSpan(text: ' · 내가 참여한 투표 '),
+          TextSpan(text: '$joined개', style: strong),
+        ],
+      ),
+      style: AppTextStyles.label.copyWith(color: scheme.onSurfaceVariant),
     );
   }
 }
@@ -464,96 +534,86 @@ class _VoteCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final palette = context.appPalette;
-    final colors = _tagColors(context, item.type);
+    final colors = bossTypeColors(palette, item.type);
+    final mutedColor = scheme.onSurfaceVariant;
     return AppCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
+          Wrap(
+            spacing: AppSpacing.space1,
+            runSpacing: AppSpacing.space1,
             children: <Widget>[
-              Expanded(
-                child: Wrap(
-                  spacing: AppSpacing.space2,
-                  runSpacing: AppSpacing.space1,
-                  children: <Widget>[
-                    StatusTag(
-                      key: ValueKey<String>('vote-type-${item.voteKey}'),
-                      label: item.type,
-                      foregroundColor: colors.$1,
-                      backgroundColor: colors.$2,
-                    ),
-                    if (item.isManual)
-                      StatusTag(
-                        label: '수동',
-                        foregroundColor: scheme.primary,
-                        backgroundColor: scheme.primary.withValues(alpha: .12),
-                      ),
-                    if (item.isBlessed) ...<Widget>[
-                      StatusTag(
-                        label: '축',
-                        foregroundColor: palette.warning,
-                        backgroundColor: palette.warningSoft,
-                        icon: Icons.auto_awesome_rounded,
-                      ),
-                    ],
-                  ],
-                ),
+              StatusTag(
+                key: ValueKey<String>('vote-type-${item.voteKey}'),
+                label: item.type,
+                foregroundColor: colors.$1,
+                backgroundColor: colors.$2,
               ),
-              if (item.joined) ...<Widget>[
-                const SizedBox(width: AppSpacing.space2),
+              if (item.isBlessed)
                 StatusTag(
-                  label: '참여',
-                  foregroundColor: palette.success,
-                  backgroundColor: palette.successSoft,
-                  icon: Icons.check_rounded,
+                  label: '축 보스',
+                  foregroundColor: palette.warning,
+                  backgroundColor: palette.warningSoft,
                 ),
-              ],
+              if (item.isManual)
+                StatusTag(
+                  label: '수동',
+                  foregroundColor: palette.primaryText,
+                  backgroundColor: palette.primarySoft,
+                ),
+              if (item.isClosed)
+                StatusTag(
+                  label: '참여 마감',
+                  foregroundColor: mutedColor,
+                  backgroundColor: palette.surfaceSubtle,
+                ),
             ],
           ),
-          const SizedBox(height: AppSpacing.space3),
+          const SizedBox(height: AppSpacing.space2),
           Text(
             item.boss,
             key: ValueKey<String>('vote-boss-${item.voteKey}'),
-            style: AppTextStyles.cardTitle,
+            style: AppTextStyles.cardTitle.copyWith(
+              color: item.isClosed ? mutedColor : scheme.onSurface,
+            ),
           ),
           const SizedBox(height: AppSpacing.space1),
           Text(
             '${SeoulDateTime.formatDateTime(item.spawnTime)} · ${item.region}',
-            style: AppTextStyles.body.copyWith(color: scheme.onSurfaceVariant),
+            style: AppTextStyles.label.copyWith(color: mutedColor),
           ),
-          const SizedBox(height: AppSpacing.space1),
-          Text(
-            item.isClosed
-                ? '마감된 투표 · ${item.participants.length}명 참여'
-                : '현재 ${item.participants.length}명 참여',
-            style: AppTextStyles.label,
-          ),
-          const SizedBox(height: AppSpacing.space5),
+          const SizedBox(height: AppSpacing.space3),
           Row(
             children: <Widget>[
               Expanded(
-                child: AppButton(
-                  label: '참여자 보기',
-                  variant: AppButtonVariant.secondary,
-                  onPressed: onShowParticipants,
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton(
+                    onPressed: onShowParticipants,
+                    style: TextButton.styleFrom(
+                      padding: EdgeInsets.zero,
+                      minimumSize: const Size(48, 48),
+                      alignment: Alignment.centerLeft,
+                    ),
+                    child: Text.rich(
+                      TextSpan(
+                        text: '참여자 보기',
+                        children: <InlineSpan>[
+                          TextSpan(
+                            text: ' · ${item.participants.length}명',
+                            style: TextStyle(
+                              color: mutedColor,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
                 ),
               ),
-              const SizedBox(width: AppSpacing.space3),
-              Expanded(
-                child: AppButton(
-                  label: item.isClosed
-                      ? '마감됨'
-                      : item.joined
-                      ? '참여 취소'
-                      : '참여하기',
-                  variant: item.joined
-                      ? AppButtonVariant.secondary
-                      : AppButtonVariant.primary,
-                  onPressed: onToggle,
-                  isBusy: isBusy,
-                ),
-              ),
+              if (!item.isClosed) _buildAction(palette),
             ],
           ),
         ],
@@ -561,14 +621,34 @@ class _VoteCard extends StatelessWidget {
     );
   }
 
-  (Color, Color) _tagColors(BuildContext context, String type) {
-    final palette = context.appPalette;
-    return switch (type) {
-      '본섭' => (palette.bossMain, palette.bossMainSoft),
-      '침공' => (palette.bossInvasion, palette.bossInvasionSoft),
-      '공통' => (palette.bossCommon, palette.bossCommonSoft),
-      _ => (palette.bossFixed, palette.bossFixedSoft),
-    };
+  Widget _buildAction(AppThemePalette palette) {
+    if (item.joined) {
+      return Semantics(
+        hint: '누르면 참여 취소를 확인합니다',
+        child: FilledButton.icon(
+          onPressed: isBusy ? null : onToggle,
+          style: FilledButton.styleFrom(
+            minimumSize: const Size(132, 48),
+            backgroundColor: palette.successSoft,
+            foregroundColor: palette.success,
+          ),
+          icon: isBusy
+              ? SizedBox.square(
+                  dimension: 18,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: palette.success,
+                  ),
+                )
+              : const Icon(Icons.check_rounded, size: 20),
+          label: const Text('참여 완료'),
+        ),
+      );
+    }
+    return SizedBox(
+      width: 132,
+      child: AppButton(label: '참여하기', onPressed: onToggle, isBusy: isBusy),
+    );
   }
 }
 
