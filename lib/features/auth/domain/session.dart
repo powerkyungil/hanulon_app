@@ -1,7 +1,23 @@
 import 'user_role.dart';
 import '../../deputy/domain/deputy_character.dart';
 
-enum SessionPrincipalType { user, deputy }
+enum SessionPrincipalType {
+  user('USER'),
+  deputy('DEPUTY'),
+  memberDeputy('MEMBER_DEPUTY');
+
+  const SessionPrincipalType(this.apiValue);
+
+  final String apiValue;
+
+  factory SessionPrincipalType.fromApi(String? value) {
+    final normalized = value?.trim().toUpperCase();
+    return values.firstWhere(
+      (type) => type.apiValue == normalized,
+      orElse: () => SessionPrincipalType.user,
+    );
+  }
+}
 
 class Session {
   const Session({
@@ -15,6 +31,12 @@ class Session {
     this.guildId,
     this.activeCharacter,
     this.permissions = const <String>[],
+    this.ownerUserId,
+    this.ownerUsername,
+    this.ownerNickname,
+    this.deputyUserId,
+    this.deputyUsername,
+    this.deputyNickname,
   });
 
   final String accessToken;
@@ -27,15 +49,32 @@ class Session {
   final int? guildId;
   final DeputyCharacter? activeCharacter;
   final List<String> permissions;
+  final int? ownerUserId;
+  final String? ownerUsername;
+  final String? ownerNickname;
+  final int? deputyUserId;
+  final String? deputyUsername;
+  final String? deputyNickname;
 
   bool get isDeputy => principalType == SessionPrincipalType.deputy;
 
-  int? get effectiveUserId => isDeputy ? activeCharacter?.ownerUserId : userId;
+  bool get isMemberDeputy => principalType == SessionPrincipalType.memberDeputy;
+
+  bool get isDelegated => isDeputy || isMemberDeputy;
+
+  int? get effectiveUserId =>
+      isDelegated ? activeCharacter?.ownerUserId : userId;
 
   String? get activeCharacterKey => activeCharacter?.characterKey;
 
+  int get actualUserId => deputyUserId ?? userId;
+
+  String get actualUsername => deputyUsername ?? username;
+
+  String get actualNickname => deputyNickname ?? nickname;
+
   bool hasPermission(String permission) {
-    if (!isDeputy || permissions.isEmpty) return true;
+    if (!isDelegated || permissions.isEmpty) return true;
     final normalized = permission.trim().toUpperCase();
     return permissions.any((item) => item.trim().toUpperCase() == normalized);
   }
@@ -51,6 +90,12 @@ class Session {
     DeputyCharacter? activeCharacter,
     bool clearActiveCharacter = false,
     List<String>? permissions,
+    int? ownerUserId,
+    String? ownerUsername,
+    String? ownerNickname,
+    int? deputyUserId,
+    String? deputyUsername,
+    String? deputyNickname,
   }) {
     return Session(
       accessToken: accessToken,
@@ -65,6 +110,12 @@ class Session {
           ? null
           : activeCharacter ?? this.activeCharacter,
       permissions: permissions ?? this.permissions,
+      ownerUserId: ownerUserId ?? this.ownerUserId,
+      ownerUsername: ownerUsername ?? this.ownerUsername,
+      ownerNickname: ownerNickname ?? this.ownerNickname,
+      deputyUserId: deputyUserId ?? this.deputyUserId,
+      deputyUsername: deputyUsername ?? this.deputyUsername,
+      deputyNickname: deputyNickname ?? this.deputyNickname,
     );
   }
 }

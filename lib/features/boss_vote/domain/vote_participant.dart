@@ -39,7 +39,17 @@ class VoteActor {
   final int? accountId;
   final String nickname;
 
-  bool get isDeputy => accountType.toUpperCase() == 'DEPUTY';
+  String get normalizedAccountType => accountType.trim().toUpperCase();
 
-  String get label => isDeputy ? '부주 계정' : '길드 계정';
+  bool get isDeputy => normalizedAccountType == 'DEPUTY';
+
+  bool get isMemberDeputy => normalizedAccountType == 'MEMBER_DEPUTY';
+
+  bool get isDelegated => isDeputy || isMemberDeputy;
+
+  String get label {
+    if (isMemberDeputy) return '회원 부주';
+    if (isDeputy) return '부주 계정';
+    return '길드 계정';
+  }
 }

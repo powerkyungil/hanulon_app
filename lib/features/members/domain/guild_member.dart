@@ -17,10 +17,14 @@ class GuildMember {
     required this.activeSkills,
     required this.passiveSkills,
     required this.alternateCharacters,
+    this.username = '',
+    this.isActive = true,
   });
 
   final int id;
+  final String username;
   final UserRole role;
+  final bool isActive;
   final String nickname;
   final String occupation;
   final String mainClass;

@@ -96,7 +96,9 @@ class ApiMemberRepository implements MemberRepository {
     final skillsJson = _jsonMap(json['skills']);
     return GuildMember(
       id: _int(json['id']),
+      username: _stringValue(json, 'username'),
       role: UserRole.fromApi(json['role']?.toString()),
+      isActive: _bool(_value(json, 'isActive', 'is_active'), fallback: true),
       nickname: json['nickname']?.toString() ?? '',
       occupation: json['occupation']?.toString() ?? '',
       mainClass: _string(json, 'mainClass', 'main_class'),
@@ -142,6 +144,10 @@ class ApiMemberRepository implements MemberRepository {
     String legacyKey,
   ) {
     return _value(json, camelCaseKey, legacyKey)?.toString() ?? '';
+  }
+
+  static String _stringValue(Map<String, dynamic> json, String key) {
+    return json[key]?.toString() ?? '';
   }
 
   static MemberEquipment _equipment(Object? value) {
@@ -209,6 +215,16 @@ class ApiMemberRepository implements MemberRepository {
   static double _double(Object? value) {
     if (value is num) return value.toDouble();
     return double.tryParse(value?.toString() ?? '') ?? 0;
+  }
+
+  static bool _bool(Object? value, {required bool fallback}) {
+    if (value == null) return fallback;
+    if (value is bool) return value;
+    if (value is num) return value != 0;
+    final normalized = value.toString().trim().toLowerCase();
+    if (normalized == 'true' || normalized == '1') return true;
+    if (normalized == 'false' || normalized == '0') return false;
+    return fallback;
   }
 }
 

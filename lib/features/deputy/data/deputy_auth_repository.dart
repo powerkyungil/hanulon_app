@@ -30,7 +30,7 @@ abstract interface class DeputyAuthRepository {
 
   Future<void> resetPassword(int accountId, String password);
 
-  Future<void> setActive(int accountId, bool isActive);
+  Future<void> deleteAccount(int accountId);
 }
 
 class ApiDeputyAuthRepository implements DeputyAuthRepository {
@@ -159,10 +159,9 @@ class ApiDeputyAuthRepository implements DeputyAuthRepository {
   }
 
   @override
-  Future<void> setActive(int accountId, bool isActive) {
-    return _apiClient.put<void>(
-      ApiPaths.deputyAccountActive(accountId),
-      data: <String, bool>{'isActive': isActive},
+  Future<void> deleteAccount(int accountId) {
+    return _apiClient.delete<void>(
+      ApiPaths.deputyAccount(accountId),
       decode: (_) {},
     );
   }
@@ -175,7 +174,6 @@ class ApiDeputyAuthRepository implements DeputyAuthRepository {
       id: _int(json['id'] ?? json['deputyId'] ?? json['deputy_id']),
       username: _string(json, 'username'),
       nickname: _string(json, 'nickname'),
-      isActive: _bool(json['isActive'] ?? json['is_active']),
       activeCharacter: activeCharacter,
       activeCharacterKey: _nullableString(
         json['activeCharacterKey'] ??
@@ -243,13 +241,6 @@ class ApiDeputyAuthRepository implements DeputyAuthRepository {
   static int? _nullableInt(Object? value) {
     if (value is int) return value;
     return int.tryParse(value?.toString() ?? '');
-  }
-
-  static bool _bool(Object? value) {
-    if (value is bool) return value;
-    if (value is num) return value != 0;
-    final normalized = value?.toString().trim().toLowerCase();
-    return normalized == 'true' || normalized == '1';
   }
 
   static List<String> _permissions(Object? value) {
