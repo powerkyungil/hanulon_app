@@ -17,6 +17,7 @@ import '../../auth/application/auth_controller.dart';
 import '../../auth/domain/user_role.dart';
 import '../application/deputy_account_controller.dart';
 import '../domain/deputy_account.dart';
+import '../../../core/widgets/app_bottom_sheet.dart';
 
 class DeputyAccountsScreen extends ConsumerStatefulWidget {
   const DeputyAccountsScreen({super.key});
@@ -110,7 +111,7 @@ class _DeputyAccountsScreenState extends ConsumerState<DeputyAccountsScreen> {
   }
 
   Future<void> _openCreateSheet() async {
-    final input = await showModalBottomSheet<_DeputyAccountInput>(
+    final input = await showAppBottomSheet<_DeputyAccountInput>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,

@@ -21,6 +21,7 @@ import '../../schedule/application/schedule_controller.dart';
 import '../../support/application/support_controller.dart';
 import '../data/deputy_auth_repository.dart';
 import '../domain/deputy_character.dart';
+import '../../../core/widgets/app_bottom_sheet.dart';
 
 final deputyCharactersProvider = FutureProvider<List<DeputyCharacter>>((ref) {
   return ref.watch(deputyAuthRepositoryProvider).fetchCharacters();
@@ -188,7 +189,7 @@ class _DeputyCharacterSelectionScreenState
 
     final controller = TextEditingController(text: session.nickname);
     final formKey = GlobalKey<FormState>();
-    final nickname = await showModalBottomSheet<String>(
+    final nickname = await showAppBottomSheet<String>(
       context: context,
       isScrollControlled: true,
       showDragHandle: true,

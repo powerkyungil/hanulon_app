@@ -20,6 +20,7 @@ import '../../auth/domain/user_role.dart';
 import '../../member_delegations/presentation/member_deputy_target_picker_sheet.dart';
 import '../application/support_controller.dart';
 import '../domain/support_request.dart';
+import '../../../core/widgets/app_bottom_sheet.dart';
 
 enum _SupportFilter { active, mine, closed }
 
@@ -248,7 +249,7 @@ class _SupportScreenState extends ConsumerState<SupportScreen> {
 
   Future<void> _openCreateSheet() async {
     final session = ref.read(authControllerProvider).value;
-    final input = await showModalBottomSheet<SupportRequestInput>(
+    final input = await showAppBottomSheet<SupportRequestInput>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
@@ -921,7 +922,7 @@ class _ApplicantPreview extends StatelessWidget {
     BuildContext context,
     List<SupportApplication> applications,
   ) async {
-    await showModalBottomSheet<void>(
+    await showAppBottomSheet<void>(
       context: context,
       useSafeArea: true,
       showDragHandle: true,
@@ -1038,7 +1039,7 @@ class _ApplicantRow extends StatelessWidget {
                         Text(
                           '나',
                           style: AppTextStyles.caption.copyWith(
-                            color: context.appPalette.primaryText,
+                            color: Theme.of(context).colorScheme.primary,
                           ),
                         ),
                       ],
@@ -1072,7 +1073,7 @@ class _ApplicantRow extends StatelessWidget {
                       _CompactMetric(
                         label: '전투력',
                         value: _number(application.combatPower),
-                        valueColor: context.appPalette.primaryText,
+                        valueColor: Theme.of(context).colorScheme.primary,
                       ),
                     ],
                   ),
@@ -1240,7 +1241,7 @@ class _SupportRequestSheetState extends State<_SupportRequestSheet> {
                   children: <Widget>[
                     Icon(
                       Icons.switch_account_rounded,
-                      color: context.appPalette.primaryText,
+                      color: Theme.of(context).colorScheme.primary,
                     ),
                     const SizedBox(width: AppSpacing.space2),
                     Expanded(

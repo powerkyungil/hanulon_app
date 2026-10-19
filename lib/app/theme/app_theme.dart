@@ -246,12 +246,7 @@ abstract final class AppTheme {
           textStyle: AppTextStyles.bodyStrong,
         ),
       ),
-      textButtonTheme: TextButtonThemeData(
-        style: TextButton.styleFrom(
-          foregroundColor: palette.primaryText,
-          textStyle: AppTextStyles.label.copyWith(fontWeight: FontWeight.w600),
-        ),
-      ),
+      textButtonTheme: _textButtonTheme(palette.primaryText),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: palette.surfaceSubtle,
@@ -323,25 +318,10 @@ abstract final class AppTheme {
         labelStyle: AppTextStyles.label.copyWith(color: scheme.onSurface),
         padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
       ),
-      segmentedButtonTheme: SegmentedButtonThemeData(
-        style: ButtonStyle(
-          backgroundColor: WidgetStateProperty.resolveWith((states) {
-            return states.contains(WidgetState.selected)
-                ? palette.primarySoft
-                : palette.surface.withValues(alpha: 0.72);
-          }),
-          foregroundColor: WidgetStateProperty.resolveWith((states) {
-            return states.contains(WidgetState.selected)
-                ? palette.primaryText
-                : scheme.onSurfaceVariant;
-          }),
-          side: WidgetStatePropertyAll<BorderSide>(
-            BorderSide(color: palette.cardBorder),
-          ),
-          textStyle: const WidgetStatePropertyAll<TextStyle>(
-            AppTextStyles.label,
-          ),
-        ),
+      segmentedButtonTheme: _segmentedButtonTheme(
+        scheme,
+        palette,
+        palette.primaryText,
       ),
       bottomSheetTheme: BottomSheetThemeData(
         backgroundColor: palette.surfaceElevated,
@@ -383,6 +363,54 @@ abstract final class AppTheme {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(5)),
       ),
       progressIndicatorTheme: ProgressIndicatorThemeData(color: scheme.primary),
+    );
+  }
+
+  /// Theme for modal bottom sheets. Sheets keep their original look, so text
+  /// buttons and selected segments use `primary` as foreground there.
+  static ThemeData bottomSheetTheme(ThemeData base) {
+    final palette = base.extension<AppThemePalette>()!;
+    return base.copyWith(
+      textButtonTheme: _textButtonTheme(base.colorScheme.primary),
+      segmentedButtonTheme: _segmentedButtonTheme(
+        base.colorScheme,
+        palette,
+        base.colorScheme.primary,
+      ),
+    );
+  }
+
+  static TextButtonThemeData _textButtonTheme(Color foreground) {
+    return TextButtonThemeData(
+      style: TextButton.styleFrom(
+        foregroundColor: foreground,
+        textStyle: AppTextStyles.label.copyWith(fontWeight: FontWeight.w600),
+      ),
+    );
+  }
+
+  static SegmentedButtonThemeData _segmentedButtonTheme(
+    ColorScheme scheme,
+    AppThemePalette palette,
+    Color selectedForeground,
+  ) {
+    return SegmentedButtonThemeData(
+      style: ButtonStyle(
+        backgroundColor: WidgetStateProperty.resolveWith((states) {
+          return states.contains(WidgetState.selected)
+              ? palette.primarySoft
+              : palette.surface.withValues(alpha: 0.72);
+        }),
+        foregroundColor: WidgetStateProperty.resolveWith((states) {
+          return states.contains(WidgetState.selected)
+              ? selectedForeground
+              : scheme.onSurfaceVariant;
+        }),
+        side: WidgetStatePropertyAll<BorderSide>(
+          BorderSide(color: palette.cardBorder),
+        ),
+        textStyle: const WidgetStatePropertyAll<TextStyle>(AppTextStyles.label),
+      ),
     );
   }
 }

@@ -17,6 +17,7 @@ import '../../auth/application/auth_controller.dart';
 import '../../auth/domain/user_role.dart';
 import '../application/siege_controller.dart';
 import '../domain/siege_record.dart';
+import '../../../core/widgets/app_bottom_sheet.dart';
 
 enum _SiegeEntryFilter { all, entered, missing }
 
@@ -222,7 +223,7 @@ class _SiegeScreenState extends ConsumerState<SiegeScreen> {
   }
 
   Future<void> _editMember(SiegeRecord record) async {
-    final input = await showModalBottomSheet<SiegeInput>(
+    final input = await showAppBottomSheet<SiegeInput>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,

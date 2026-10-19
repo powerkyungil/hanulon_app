@@ -20,6 +20,7 @@ import '../domain/guild_member.dart';
 import '../domain/member_list_query.dart';
 import '../domain/member_equipment.dart';
 import 'widgets/member_management_menu.dart';
+import '../../../core/widgets/app_bottom_sheet.dart';
 
 class MembersScreen extends ConsumerStatefulWidget {
   const MembersScreen({super.key});
@@ -381,7 +382,7 @@ class _MembersScreenState extends ConsumerState<MembersScreen> {
   Future<void> _showSortSheet() async {
     var selectedField = _sortField;
     var descending = _descending;
-    final result = await showModalBottomSheet<(MemberSortField, bool)>(
+    final result = await showAppBottomSheet<(MemberSortField, bool)>(
       context: context,
       showDragHandle: true,
       builder: (context) => StatefulBuilder(

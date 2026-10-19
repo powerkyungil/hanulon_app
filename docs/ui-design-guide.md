@@ -288,6 +288,9 @@ SafeArea
 
 복잡한 다단계 양식은 바텀시트에 억지로 넣지 않고 별도 화면으로 이동한다.
 
+- 바텀시트는 `showAppBottomSheet`로 열어 하단 탭까지 덮는 root navigator에 표시한다.
+- 바텀시트 안의 텍스트 버튼·선택 segment·강조 글자는 기존 디자인대로 `primary`를 유지한다. 화면 개편 때 시트 디자인은 바꾸지 않는다.
+
 ### 5.6 다이얼로그
 
 다음 destructive action에만 사용한다.

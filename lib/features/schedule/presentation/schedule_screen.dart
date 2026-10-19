@@ -32,6 +32,7 @@ import '../application/schedule_controller.dart';
 import '../domain/boss_schedule.dart';
 import '../domain/schedule_overview.dart';
 import 'schedule_formatting.dart';
+import '../../../core/widgets/app_bottom_sheet.dart';
 
 class ScheduleScreen extends ConsumerStatefulWidget {
   const ScheduleScreen({
@@ -629,7 +630,7 @@ class _ScheduleScreenState extends ConsumerState<ScheduleScreen>
         schedule.spawnTime <=
         ref.read(serverClockProvider).now().millisecondsSinceEpoch;
 
-    await showModalBottomSheet<void>(
+    await showAppBottomSheet<void>(
       context: context,
       showDragHandle: true,
       builder: (sheetContext) => SafeArea(
@@ -722,7 +723,7 @@ class _ScheduleScreenState extends ConsumerState<ScheduleScreen>
     BossSchedule schedule,
     List<String> participants,
   ) {
-    return showModalBottomSheet<void>(
+    return showAppBottomSheet<void>(
       context: context,
       showDragHandle: true,
       builder: (_) => SafeArea(

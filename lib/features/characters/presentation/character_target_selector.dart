@@ -13,6 +13,7 @@ import '../../members/application/members_controller.dart';
 import '../../members/domain/guild_member.dart';
 import '../../schedule/application/schedule_controller.dart';
 import '../application/character_target_controller.dart';
+import '../../../core/widgets/app_bottom_sheet.dart';
 
 class GuildCharacterTarget {
   const GuildCharacterTarget({
@@ -167,7 +168,7 @@ class CharacterTargetSelector extends ConsumerWidget {
       final members = await ref.read(membersControllerProvider.future);
       if (!context.mounted) return;
       final targets = GuildCharacterTarget.fromMembers(members);
-      await showModalBottomSheet<void>(
+      await showAppBottomSheet<void>(
         context: context,
         showDragHandle: true,
         isScrollControlled: true,

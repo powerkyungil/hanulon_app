@@ -18,6 +18,7 @@ import '../application/collection_controller.dart';
 import '../domain/collection_overview.dart';
 import '../domain/item_collection.dart';
 import 'collection_editor_sheet.dart';
+import '../../../core/widgets/app_bottom_sheet.dart';
 
 enum _CollectionView { personal, guild }
 
@@ -727,7 +728,7 @@ class _CollectionsScreenState extends ConsumerState<CollectionsScreen> {
     required int currentUserId,
     required UserRole role,
   }) async {
-    await showModalBottomSheet<void>(
+    await showAppBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
@@ -787,7 +788,7 @@ class _CollectionsScreenState extends ConsumerState<CollectionsScreen> {
   }
 
   Future<void> _showExclusions() async {
-    await showModalBottomSheet<void>(
+    await showAppBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
@@ -1247,7 +1248,9 @@ class _ItemMembersSheetState extends ConsumerState<_ItemMembersSheet> {
                         leading: CircleAvatar(
                           radius: 19,
                           backgroundColor: context.appPalette.primarySoft,
-                          foregroundColor: context.appPalette.primaryText,
+                          foregroundColor: Theme.of(
+                            context,
+                          ).colorScheme.primary,
                           child: Text(
                             '$guildRank',
                             style: AppTextStyles.label.copyWith(
@@ -1269,7 +1272,7 @@ class _ItemMembersSheetState extends ConsumerState<_ItemMembersSheet> {
                               Text(
                                 '1순위',
                                 style: AppTextStyles.caption.copyWith(
-                                  color: context.appPalette.primaryText,
+                                  color: Theme.of(context).colorScheme.primary,
                                   fontWeight: FontWeight.w700,
                                 ),
                               ),

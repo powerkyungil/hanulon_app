@@ -19,12 +19,13 @@ import '../../schedule/application/schedule_controller.dart';
 import '../../support/application/support_controller.dart';
 import '../data/member_delegation_repository.dart';
 import '../domain/member_delegation.dart';
+import '../../../core/widgets/app_bottom_sheet.dart';
 
 Future<void> showMemberDeputyTargetPicker({
   required BuildContext context,
   required Session session,
 }) {
-  return showModalBottomSheet<void>(
+  return showAppBottomSheet<void>(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
@@ -274,7 +275,7 @@ class _MemberDeputyTargetPickerSheetState
                               entry.character.isAlternate
                                   ? Icons.person_add_alt_1_outlined
                                   : Icons.person_outline_rounded,
-                              color: context.appPalette.primaryText,
+                              color: Theme.of(context).colorScheme.primary,
                             ),
                             const SizedBox(width: AppSpacing.space3),
                             Expanded(
@@ -306,7 +307,7 @@ class _MemberDeputyTargetPickerSheetState
                               Text(
                                 '사용 중',
                                 style: AppTextStyles.caption.copyWith(
-                                  color: context.appPalette.primaryText,
+                                  color: Theme.of(context).colorScheme.primary,
                                   fontWeight: FontWeight.w600,
                                 ),
                               )

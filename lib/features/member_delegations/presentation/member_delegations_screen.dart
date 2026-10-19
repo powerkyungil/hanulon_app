@@ -26,6 +26,7 @@ import '../../schedule/application/schedule_controller.dart';
 import '../../support/application/support_controller.dart';
 import '../application/member_delegation_controller.dart';
 import '../domain/member_delegation.dart';
+import '../../../core/widgets/app_bottom_sheet.dart';
 
 class MemberDelegationsScreen extends ConsumerStatefulWidget {
   const MemberDelegationsScreen({super.key});
@@ -266,7 +267,7 @@ class _MemberDelegationsScreenState
         )
         .toList();
     if (!mounted) return null;
-    return showModalBottomSheet<GuildMember>(
+    return showAppBottomSheet<GuildMember>(
       context: context,
       showDragHandle: true,
       isScrollControlled: true,
@@ -457,7 +458,7 @@ class _MemberDelegationsScreenState
       throw const FormatException('선택할 수 있는 대상 캐릭터가 없습니다. 목록을 새로고침해 주세요.');
     }
     if (!mounted) return null;
-    return showModalBottomSheet<DeputyCharacter>(
+    return showAppBottomSheet<DeputyCharacter>(
       context: context,
       showDragHandle: true,
       isScrollControlled: true,

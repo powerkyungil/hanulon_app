@@ -25,6 +25,7 @@ import '../domain/boss_definition.dart';
 import '../domain/boss_schedule.dart';
 import '../domain/boss_time_parser.dart';
 import '../domain/ocr_result.dart';
+import '../../../core/widgets/app_bottom_sheet.dart';
 
 enum _InputMode { direct, exact, screenshot }
 
@@ -1177,7 +1178,7 @@ class _ScheduleCreateScreenState extends ConsumerState<ScheduleCreateScreen> {
   }
 
   Future<void> _showAddBoss(List<BossDefinition> definitions) async {
-    final definition = await showModalBottomSheet<BossDefinition>(
+    final definition = await showAppBottomSheet<BossDefinition>(
       context: context,
       isScrollControlled: true,
       showDragHandle: true,
@@ -1205,7 +1206,7 @@ class _ScheduleCreateScreenState extends ConsumerState<ScheduleCreateScreen> {
   }
 
   Future<void> _showBossList(List<BossDefinition> definitions) {
-    return showModalBottomSheet<void>(
+    return showAppBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       showDragHandle: true,

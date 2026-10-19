@@ -27,6 +27,7 @@ import '../application/boss_vote_controller.dart';
 import '../domain/manual_vote_input.dart';
 import '../domain/vote_boss.dart';
 import '../domain/vote_participant.dart';
+import '../../../core/widgets/app_bottom_sheet.dart';
 
 enum _VoteDay { today, tomorrow, past }
 
@@ -97,7 +98,7 @@ class _BossVoteScreenState extends ConsumerState<BossVoteScreen> {
   }
 
   Future<void> _showManualVoteSheet() async {
-    final created = await showModalBottomSheet<bool>(
+    final created = await showAppBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
@@ -246,7 +247,7 @@ class _BossVoteScreenState extends ConsumerState<BossVoteScreen> {
   }
 
   Future<void> _showParticipants(VoteBoss item) {
-    return showModalBottomSheet<void>(
+    return showAppBottomSheet<void>(
       context: context,
       useSafeArea: true,
       showDragHandle: true,
