@@ -581,6 +581,7 @@ Flutter 1차 구현은 기존 V1이 아닌 안정적인 V2 API를 사용한다.
 - 부주 본인 프로필은 `GET /api/v1/deputy/me`로 조회하고, `PUT /api/v1/deputy/me`에 `{ "nickname": "새 닉네임" }`을 보내 닉네임을 변경한다. 캐릭터 선택 전에도 허용하며, 변경 뒤 세션 표시와 자동 로그인 복원 시 최신 닉네임을 반영한다.
 - 부주 계정 등록은 `POST /api/v1/deputy-auth/register`에 `{ "code": "...", "username": "...", "password": "...", "nickname": "..." }`를 보낸다. 코드는 `DEPUTY` 역할이어야 하며 일반 회원 가입 endpoint에서는 사용할 수 없다.
 - 운영진의 부주 계정 관리는 `GET/POST /api/v1/deputy-accounts`, 비밀번호 재설정은 `PUT /api/v1/deputy-accounts/:id/password`, 삭제는 `DELETE /api/v1/deputy-accounts/:id`를 사용한다. 삭제 성공은 `204 No Content`이며 기존 부주 token은 다음 요청에서 거절된다.
+- 기존 앱은 `PUT /api/v1/deputy-accounts/:id/active`에 `{ "isActive": true }` 또는 `{ "isActive": false }`를 보내 부주 계정을 활성화·비활성화한다. 성공 응답은 `204 No Content`이며, 목록 응답의 `isActive`로 현재 상태를 표시한다. 상태를 변경하면 기존 부주 token이 무효화되고, 비활성화 시 선택한 캐릭터도 해제된다.
 - `boss-votes` 참여자에서 대리 투표는 `votedBy`의 계정 종류·ID·닉네임으로 실제 행위자를 표시한다. 대상 캐릭터 이름과 행위자 이름은 서로 다른 필드로 UI에 나타낸다.
 - `characterKey`를 이용한 일반 회원 대리 투표에는 사전 위임 등록이 필요하지 않다. 부주 principal은 서버에서 선택한 캐릭터만 사용할 수 있으며 허용되지 않은 API는 화면 노출 여부와 관계없이 거절된다.
 - 회원 부주 세션은 `MEMBER_DEPUTY` principal로 구분한다. 위임 관계가 해제되거나 대상·부주 회원이 더 이상 활성 `MEMBER`가 아니면 서버가 세션을 거절하므로 앱은 로컬 token을 즉시 삭제한다.
