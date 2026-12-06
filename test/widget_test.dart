@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/date_symbol_data_local.dart';
 import 'package:odin_guild_app/app/theme/app_theme.dart';
 import 'package:odin_guild_app/features/auth/application/auth_controller.dart';
 import 'package:odin_guild_app/features/auth/domain/session.dart';
@@ -22,8 +23,12 @@ import 'package:odin_guild_app/features/schedule/domain/schedule_overview.dart';
 import 'package:odin_guild_app/features/settings/data/settings_repository.dart';
 import 'package:odin_guild_app/features/settings/domain/guild_invite.dart';
 import 'package:odin_guild_app/features/settings/domain/guild_settings.dart';
+import 'package:odin_guild_app/features/support/data/support_repository.dart';
+import 'package:odin_guild_app/features/support/domain/support_request.dart';
 
 void main() {
+  setUpAll(() => initializeDateFormatting('ko_KR'));
+
   testWidgets('홈 화면은 핵심 길드 정보를 표시한다', (tester) async {
     await tester.pumpWidget(
       ProviderScope(
@@ -55,22 +60,89 @@ void main() {
 
     expect(find.text('공지사항'), findsOneWidget);
   });
+
+  testWidgets('참여 대상이 아닌 다음 보스는 버튼 하나만 두고 참여 인원을 숨긴다', (tester) async {
+    await tester.pumpWidget(_buildHome(role: UserRole.member, isTarget: false));
+    await tester.pumpAndSettle();
+
+    expect(find.text('일정에서 확인'), findsOneWidget);
+    expect(find.widgetWithText(OutlinedButton, '일정'), findsNothing);
+    expect(find.textContaining('참여 중'), findsNothing);
+  });
+
+  testWidgets('참여 대상인 다음 보스는 참여하기와 일정 버튼, 참여 인원을 표시한다', (tester) async {
+    await tester.pumpWidget(_buildHome(role: UserRole.member, isTarget: true));
+    await tester.pumpAndSettle();
+
+    expect(find.text('참여하기'), findsOneWidget);
+    expect(find.widgetWithText(OutlinedButton, '일정'), findsOneWidget);
+    expect(find.text('0명 참여 중'), findsOneWidget);
+  });
+}
+
+Widget _buildHome({required UserRole role, required bool isTarget}) {
+  final spawnTime = DateTime.now()
+      .add(const Duration(hours: 2))
+      .millisecondsSinceEpoch;
+  return ProviderScope(
+    overrides: [
+      authControllerProvider.overrideWith(
+        () => _FakeAuthController(role: role),
+      ),
+      scheduleRepositoryProvider.overrideWithValue(
+        _FakeScheduleRepository(
+          overview: ScheduleOverview(
+            schedules: <BossSchedule>[
+              BossSchedule(
+                id: 1,
+                bossDefinitionId: 7,
+                type: '고정',
+                region: '공통',
+                boss: '정예몬스터',
+                spawnTime: spawnTime,
+                isMung: false,
+              ),
+            ],
+            participationTargetBossDefinitionIds: isTarget
+                ? const <int>{7}
+                : const <int>{},
+            participantsByVoteKey: const <String, List<String>>{},
+            closedVoteKeys: const <String>{},
+            synchronizedAt: DateTime(2026),
+          ),
+        ),
+      ),
+      bossVoteRepositoryProvider.overrideWithValue(_FakeBossVoteRepository()),
+      noticeRepositoryProvider.overrideWithValue(_FakeNoticeRepository()),
+      settingsRepositoryProvider.overrideWithValue(_FakeSettingsRepository()),
+      supportRepositoryProvider.overrideWithValue(_FakeSupportRepository()),
+    ],
+    child: MaterialApp(theme: AppTheme.light, home: const HomeScreen()),
+  );
 }
 
 class _FakeAuthController extends AuthController {
+  _FakeAuthController({this.role = UserRole.unknown});
+
+  final UserRole role;
+
   @override
   Future<Session?> build() async {
-    return const Session(
+    return Session(
       accessToken: 'test-token',
       userId: 1,
       username: 'tester',
       nickname: '',
-      role: UserRole.unknown,
+      role: role,
     );
   }
 }
 
 class _FakeScheduleRepository implements ScheduleRepository {
+  _FakeScheduleRepository({this.overview});
+
+  final ScheduleOverview? overview;
+
   @override
   Future<OcrAnalysis> analyzeScreenshot({
     required Uint8List bytes,
@@ -83,6 +155,7 @@ class _FakeScheduleRepository implements ScheduleRepository {
 
   @override
   Future<ScheduleOverview> fetchOverview() async {
+    if (overview case final overview?) return overview;
     return ScheduleOverview(
       schedules: const <BossSchedule>[],
       participationTargetBossDefinitionIds: const <int>{},
@@ -203,4 +276,28 @@ class _FakeSettingsRepository implements SettingsRepository {
       role: role,
     );
   }
+}
+
+class _FakeSupportRepository implements SupportRepository {
+  @override
+  Future<List<SupportRequest>> fetchRequests() async =>
+      const <SupportRequest>[];
+
+  @override
+  Future<void> createRequest(SupportRequestInput input) async {}
+
+  @override
+  Future<void> updateStatus(int requestId, SupportRequestStatus status) async {}
+
+  @override
+  Future<void> deleteRequest(int requestId) async {}
+
+  @override
+  Future<void> apply(int requestId, {String memo = ''}) async {}
+
+  @override
+  Future<void> cancelApplication(int requestId, int applicationId) async {}
+
+  @override
+  Future<void> selectApplication(int requestId, int applicationId) async {}
 }

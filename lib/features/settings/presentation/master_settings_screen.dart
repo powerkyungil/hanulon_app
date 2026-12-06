@@ -121,7 +121,7 @@ class _MasterSettingsScreenState extends ConsumerState<MasterSettingsScreen> {
                   padding: const EdgeInsets.all(AppSpacing.space3),
                   child: Icon(
                     Icons.admin_panel_settings_rounded,
-                    color: scheme.primary,
+                    color: context.appPalette.primaryText,
                     size: 27,
                   ),
                 ),
@@ -164,11 +164,12 @@ class _MasterSettingsScreenState extends ConsumerState<MasterSettingsScreen> {
                 hintText: '오딘 길드',
               ),
               const SizedBox(height: AppSpacing.space3),
-              DecoratedBox(
-                decoration: BoxDecoration(
-                  color: palette.surfaceSubtle,
-                  borderRadius: BorderRadius.circular(AppRadii.control),
-                ),
+              // Material (not DecoratedBox) so the tile's ink splash paints
+              // on this surface instead of being hidden behind it.
+              Material(
+                color: palette.surfaceSubtle,
+                borderRadius: BorderRadius.circular(AppRadii.control),
+                clipBehavior: Clip.antiAlias,
                 child: SwitchListTile.adaptive(
                   contentPadding: const EdgeInsets.symmetric(
                     horizontal: AppSpacing.space3,
@@ -518,7 +519,7 @@ class _InviteResult extends StatelessWidget {
                 ),
                 StatusTag(
                   label: invite.role.label,
-                  foregroundColor: scheme.primary,
+                  foregroundColor: context.appPalette.primaryText,
                   backgroundColor: palette.primarySoft,
                 ),
               ],
@@ -527,7 +528,7 @@ class _InviteResult extends StatelessWidget {
             SelectableText(
               invite.code,
               style: AppTextStyles.bodyStrong.copyWith(
-                color: scheme.primary,
+                color: context.appPalette.primaryText,
                 letterSpacing: 1.1,
               ),
             ),

@@ -17,6 +17,7 @@ import '../../auth/application/auth_controller.dart';
 import '../../auth/domain/user_role.dart';
 import '../application/siege_controller.dart';
 import '../domain/siege_record.dart';
+import '../../../core/widgets/app_bottom_sheet.dart';
 
 enum _SiegeEntryFilter { all, entered, missing }
 
@@ -222,7 +223,7 @@ class _SiegeScreenState extends ConsumerState<SiegeScreen> {
   }
 
   Future<void> _editMember(SiegeRecord record) async {
-    final input = await showModalBottomSheet<SiegeInput>(
+    final input = await showAppBottomSheet<SiegeInput>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
@@ -302,7 +303,7 @@ class _SiegeSummaryCard extends StatelessWidget {
                   padding: const EdgeInsets.all(AppSpacing.space3),
                   child: Icon(
                     Icons.diamond_outlined,
-                    color: Theme.of(context).colorScheme.primary,
+                    color: context.appPalette.primaryText,
                   ),
                 ),
               ),
@@ -494,7 +495,7 @@ class _MySiegeInputCardState extends State<_MySiegeInputCard> {
                     style: AppTextStyles.bodyStrong.copyWith(
                       color: input.usedDiamonds < 0
                           ? context.appPalette.danger
-                          : Theme.of(context).colorScheme.primary,
+                          : context.appPalette.primaryText,
                     ),
                   ),
                 ],
@@ -620,7 +621,7 @@ class _SiegeMemberCard extends StatelessWidget {
               CircleAvatar(
                 radius: 19,
                 backgroundColor: context.appPalette.primarySoft,
-                foregroundColor: Theme.of(context).colorScheme.primary,
+                foregroundColor: context.appPalette.primaryText,
                 child: Text(
                   '$rank',
                   style: AppTextStyles.label.copyWith(
@@ -647,7 +648,7 @@ class _SiegeMemberCard extends StatelessWidget {
                           Text(
                             '나',
                             style: AppTextStyles.caption.copyWith(
-                              color: Theme.of(context).colorScheme.primary,
+                              color: context.appPalette.primaryText,
                               fontWeight: FontWeight.w700,
                             ),
                           ),

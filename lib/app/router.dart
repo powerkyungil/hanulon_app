@@ -18,6 +18,7 @@ import '../features/collections/presentation/collections_screen.dart';
 import '../features/content_groups/presentation/content_groups_screen.dart';
 import '../features/home/presentation/home_screen.dart';
 import '../features/more/presentation/more_screen.dart';
+import '../features/member_delegations/presentation/member_delegations_screen.dart';
 import '../features/members/presentation/member_detail_screen.dart';
 import '../features/members/presentation/members_screen.dart';
 import '../features/notice/presentation/notice_screen.dart';
@@ -78,6 +79,12 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         name: 'profile',
         pageBuilder: (_, state) =>
             _noTransitionPage(state, const ProfileScreen()),
+      ),
+      GoRoute(
+        path: '/member-delegations',
+        name: 'memberDelegations',
+        pageBuilder: (_, state) =>
+            _noTransitionPage(state, const MemberDelegationsScreen()),
       ),
       GoRoute(
         path: '/members',
@@ -232,7 +239,11 @@ String? _redirectForSession(Session? session, String path) {
     return '/deputy/characters';
   }
 
-  if (session.isDeputy && _deputyForbiddenPath(path)) return '/home';
+  if (session.isDelegated && _deputyForbiddenPath(path)) return '/home';
+  if (path == '/member-delegations' &&
+      !RoleGuard.canManageMemberDelegations(session.role)) {
+    return '/home';
+  }
   if (path == '/settings' && !RoleGuard.isMaster(session.role)) return '/home';
   if (path == '/deputy-accounts' &&
       !RoleGuard.canManageDeputyAccounts(session.role)) {
@@ -249,7 +260,8 @@ bool _deputyForbiddenPath(String path) {
       path == '/collections' ||
       path == '/siege' ||
       path == '/schedule/create' ||
-      path == '/deputy-accounts';
+      path == '/deputy-accounts' ||
+      path == '/member-delegations';
 }
 
 Page<void> _noTransitionPage(GoRouterState state, Widget child) {

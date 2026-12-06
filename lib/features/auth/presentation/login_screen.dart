@@ -310,7 +310,9 @@ class _LoginBrand extends StatelessWidget {
               ),
               TextSpan(
                 text: 'ON',
-                style: AppTextStyles.display.copyWith(color: scheme.primary),
+                style: AppTextStyles.display.copyWith(
+                  color: context.appPalette.primaryText,
+                ),
               ),
             ],
           ),
@@ -339,7 +341,6 @@ class _LoginThemeToggle extends ConsumerWidget {
       AppThemeVariant.sandGold => AppThemeVariant.darkBlue,
       AppThemeVariant.darkBlue => AppThemeVariant.iconPurple,
     };
-    final scheme = Theme.of(context).colorScheme;
     final palette = context.appPalette;
 
     return Tooltip(
@@ -350,7 +351,7 @@ class _LoginThemeToggle extends ConsumerWidget {
         icon: const Icon(Icons.palette_outlined),
         style: IconButton.styleFrom(
           backgroundColor: palette.primarySoft,
-          foregroundColor: scheme.primary,
+          foregroundColor: context.appPalette.primaryText,
         ),
       ),
     );

@@ -20,6 +20,7 @@ import '../domain/guild_member.dart';
 import '../domain/member_list_query.dart';
 import '../domain/member_equipment.dart';
 import 'widgets/member_management_menu.dart';
+import '../../../core/widgets/app_bottom_sheet.dart';
 
 class MembersScreen extends ConsumerStatefulWidget {
   const MembersScreen({super.key});
@@ -381,7 +382,7 @@ class _MembersScreenState extends ConsumerState<MembersScreen> {
   Future<void> _showSortSheet() async {
     var selectedField = _sortField;
     var descending = _descending;
-    final result = await showModalBottomSheet<(MemberSortField, bool)>(
+    final result = await showAppBottomSheet<(MemberSortField, bool)>(
       context: context,
       showDragHandle: true,
       builder: (context) => StatefulBuilder(
@@ -469,7 +470,7 @@ class _MembersSummary extends StatelessWidget {
               padding: const EdgeInsets.all(AppSpacing.space3),
               child: Icon(
                 Icons.groups_rounded,
-                color: scheme.primary,
+                color: context.appPalette.primaryText,
                 size: 26,
               ),
             ),
@@ -633,7 +634,7 @@ class _MemberCard extends StatelessWidget {
                     ? palette.primarySoft
                     : palette.surfaceSubtle,
                 foregroundColor: rank <= 3
-                    ? scheme.primary
+                    ? context.appPalette.primaryText
                     : scheme.onSurfaceVariant,
                 child: Text('$rank', style: AppTextStyles.bodyStrong),
               ),
@@ -749,7 +750,7 @@ class _CharacterComparison extends StatelessWidget {
                   Icon(
                     Icons.switch_account_outlined,
                     size: 17,
-                    color: scheme.primary,
+                    color: context.appPalette.primaryText,
                   ),
                   const SizedBox(width: AppSpacing.space2),
                   Expanded(
@@ -1026,7 +1027,7 @@ class _RoleTag extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final (foreground, background) = switch (role) {
       UserRole.master => (palette.warning, palette.warningSoft),
-      UserRole.admin => (scheme.primary, palette.primarySoft),
+      UserRole.admin => (context.appPalette.primaryText, palette.primarySoft),
       _ => (scheme.onSurfaceVariant, palette.surfaceSubtle),
     };
     return StatusTag(

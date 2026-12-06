@@ -25,6 +25,7 @@ import '../domain/boss_definition.dart';
 import '../domain/boss_schedule.dart';
 import '../domain/boss_time_parser.dart';
 import '../domain/ocr_result.dart';
+import '../../../core/widgets/app_bottom_sheet.dart';
 
 enum _InputMode { direct, exact, screenshot }
 
@@ -427,7 +428,7 @@ class _ScheduleCreateScreenState extends ConsumerState<ScheduleCreateScreen> {
       ),
       _ => StatusTag(
         label: type,
-        foregroundColor: Theme.of(context).colorScheme.primary,
+        foregroundColor: context.appPalette.primaryText,
         backgroundColor: palette.primarySoft,
       ),
     };
@@ -849,7 +850,7 @@ class _ScheduleCreateScreenState extends ConsumerState<ScheduleCreateScreen> {
                     ? Icons.add_photo_alternate_outlined
                     : Icons.image_outlined,
                 size: 38,
-                color: Theme.of(context).colorScheme.primary,
+                color: context.appPalette.primaryText,
               ),
               const SizedBox(height: AppSpacing.space2),
               Text(
@@ -1177,7 +1178,7 @@ class _ScheduleCreateScreenState extends ConsumerState<ScheduleCreateScreen> {
   }
 
   Future<void> _showAddBoss(List<BossDefinition> definitions) async {
-    final definition = await showModalBottomSheet<BossDefinition>(
+    final definition = await showAppBottomSheet<BossDefinition>(
       context: context,
       isScrollControlled: true,
       showDragHandle: true,
@@ -1205,7 +1206,7 @@ class _ScheduleCreateScreenState extends ConsumerState<ScheduleCreateScreen> {
   }
 
   Future<void> _showBossList(List<BossDefinition> definitions) {
-    return showModalBottomSheet<void>(
+    return showAppBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       showDragHandle: true,
@@ -1275,9 +1276,9 @@ class _BossListSheetState extends State<_BossListSheet> {
                   horizontal: AppSpacing.screenHorizontal,
                 ),
                 itemCount: _definitions.length,
-                onReorder: (oldIndex, newIndex) {
+                // onReorderItem already adjusts newIndex for the removed item.
+                onReorderItem: (oldIndex, newIndex) {
                   setState(() {
-                    if (newIndex > oldIndex) newIndex--;
                     final item = _definitions.removeAt(oldIndex);
                     _definitions.insert(newIndex, item);
                     _dirty = true;

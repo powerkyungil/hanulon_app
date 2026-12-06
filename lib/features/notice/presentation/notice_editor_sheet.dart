@@ -5,13 +5,14 @@ import '../../../app/theme/app_text_styles.dart';
 import '../../../app/theme/app_theme_palette.dart';
 import '../../../core/widgets/app_card.dart';
 import '../domain/notice_article.dart';
+import '../../../core/widgets/app_bottom_sheet.dart';
 
 Future<NoticeArticleInput?> showNoticeEditorSheet(
   BuildContext context, {
   required NoticeArticleType type,
   NoticeArticle? article,
 }) {
-  return showModalBottomSheet<NoticeArticleInput>(
+  return showAppBottomSheet<NoticeArticleInput>(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,

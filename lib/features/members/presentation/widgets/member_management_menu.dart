@@ -11,6 +11,7 @@ import '../../../auth/application/auth_controller.dart';
 import '../../../auth/domain/user_role.dart';
 import '../../application/members_controller.dart';
 import '../../domain/guild_member.dart';
+import '../../../../core/widgets/app_bottom_sheet.dart';
 
 enum _MemberAction { changeRole, transferMaster, resetPassword, remove }
 
@@ -133,7 +134,7 @@ class _MemberManagementMenuState extends ConsumerState<MemberManagementMenu> {
   }
 
   Future<void> _changeRole() async {
-    final nextRole = await showModalBottomSheet<UserRole>(
+    final nextRole = await showAppBottomSheet<UserRole>(
       context: context,
       showDragHandle: true,
       builder: (context) => SafeArea(

@@ -37,8 +37,8 @@ class DeputyAccountController extends AsyncNotifier<List<DeputyAccount>> {
     await refreshAccounts();
   }
 
-  Future<void> setActive(int accountId, bool isActive) async {
-    await ref.read(deputyAuthRepositoryProvider).setActive(accountId, isActive);
+  Future<void> deleteAccount(int accountId) async {
+    await ref.read(deputyAuthRepositoryProvider).deleteAccount(accountId);
     await refreshAccounts();
   }
 }

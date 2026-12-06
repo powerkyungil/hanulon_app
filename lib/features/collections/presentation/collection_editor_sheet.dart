@@ -4,12 +4,13 @@ import '../../../app/theme/app_spacing.dart';
 import '../../../app/theme/app_text_styles.dart';
 import '../../../core/widgets/app_card.dart';
 import '../domain/item_collection.dart';
+import '../../../core/widgets/app_bottom_sheet.dart';
 
 Future<CollectionInput?> showCollectionEditorSheet(
   BuildContext context, {
   ItemCollection? collection,
 }) {
-  return showModalBottomSheet<CollectionInput>(
+  return showAppBottomSheet<CollectionInput>(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,

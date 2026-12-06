@@ -12,6 +12,7 @@ abstract final class AppColors {
   static const iconPurpleTextTertiary = Color(0xFF968BA2);
   static const iconPurpleOutline = Color(0xFFDCCFE8);
   static const iconPurplePrimary = Color(0xFF8F4AE8);
+  static const iconPurplePrimaryText = Color(0xFF7A3FCC);
   static const iconPurplePrimarySoft = Color(0xFFEAD9FB);
   static const iconPurpleAccent = Color(0xFF6B2EA6);
   static const iconPurpleAccentSoft = Color(0xFFEFE2FA);
@@ -27,6 +28,7 @@ abstract final class AppColors {
   static const sandTextTertiary = Color(0xFF948A7A);
   static const sandOutline = Color(0xFFD6CDBD);
   static const sandPrimary = Color(0xFFD9A400);
+  static const sandPrimaryText = Color(0xFF7A5C00);
   static const sandPrimarySoft = Color(0xFFF8E9AF);
   static const sandAccent = Color(0xFFC9542B);
   static const sandAccentSoft = Color(0xFFF6DDD2);
@@ -42,6 +44,7 @@ abstract final class AppColors {
   static const darkTextTertiary = Color(0xFF7F8DAA);
   static const darkOutline = Color(0xFF2C3957);
   static const darkPrimary = Color(0xFF6A9DFF);
+  static const darkPrimaryText = Color(0xFF8DB4FF);
   static const darkPrimarySoft = Color(0xFF1A315C);
   static const darkAccent = Color(0xFFFF8064);
   static const darkAccentSoft = Color(0xFF4C2728);

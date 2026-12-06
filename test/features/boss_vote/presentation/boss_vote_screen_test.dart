@@ -82,7 +82,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('참여자 보기'));
+    await tester.tap(find.textContaining('참여자 보기'));
     await tester.pumpAndSettle();
 
     final sheet = tester.getSize(

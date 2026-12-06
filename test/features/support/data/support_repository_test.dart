@@ -111,6 +111,60 @@ void main() {
     expect(requests[5].path, '/api/v1/support-requests/3');
     expect(requests[5].method, 'DELETE');
   });
+
+  test('회원 부주 모드의 손지원 요청과 신청 동작은 활성 부주 token을 사용한다', () async {
+    final storage = _MemberDeputyTokenStorage();
+    final requests = <RequestOptions>[];
+    final client = ApiClient(
+      baseUrl: 'https://example.test',
+      tokenStorage: storage,
+    );
+    client.raw.interceptors.add(
+      InterceptorsWrapper(
+        onRequest: (options, handler) {
+          requests.add(options);
+          handler.resolve(
+            Response<Object?>(
+              requestOptions: options,
+              statusCode: 200,
+              data: <String, Object>{'success': true},
+            ),
+          );
+        },
+      ),
+    );
+    final repository = ApiSupportRepository(client);
+
+    await repository.createRequest(
+      const SupportRequestInput(
+        requestedTime: '2026-10-07 종일',
+        memo: '부주 캐릭터로 요청',
+      ),
+    );
+    await repository.apply(8, memo: '부주 캐릭터로 신청');
+    await repository.selectApplication(8, 12);
+    await repository.cancelApplication(8, 12);
+
+    expect(
+      requests.map((request) => request.headers['Authorization']),
+      everyElement('Bearer member-deputy-token'),
+    );
+    expect(requests.map((request) => request.path), <String>[
+      '/api/v1/support-requests',
+      '/api/v1/support-requests/8/applications',
+      '/api/v1/support-requests/8/select/12',
+      '/api/v1/support-requests/8/applications/12',
+    ]);
+    expect(requests[0].data, <String, String>{
+      'requestedTime': '2026-10-07 종일',
+      'memo': '부주 캐릭터로 요청',
+    });
+    expect(requests[1].data, <String, String>{'memo': '부주 캐릭터로 신청'});
+    expect(requests[2].data, isNull);
+    expect(requests[3].data, isNull);
+    expect(storage.primary, 'primary-token');
+    expect(storage.delegated, 'member-deputy-token');
+  });
 }
 
 ApiClient _client(
@@ -133,4 +187,70 @@ class _FakeTokenStorage implements TokenStorage {
 
   @override
   Future<void> writeToken(String token, {bool persist = true}) async {}
+}
+
+class _MemberDeputyTokenStorage implements TokenStorage, SessionTokenSlots {
+  String? primary = 'primary-token';
+  String? delegated = 'member-deputy-token';
+  ActiveSessionSlot active = ActiveSessionSlot.memberDeputy;
+
+  @override
+  Future<void> clearToken() async {
+    primary = null;
+    delegated = null;
+    active = ActiveSessionSlot.primary;
+  }
+
+  @override
+  Future<String?> readToken() => readActiveToken();
+
+  @override
+  Future<void> writeToken(String token, {bool persist = true}) async {
+    primary = token;
+    active = ActiveSessionSlot.primary;
+  }
+
+  @override
+  Future<String?> readPrimaryToken() async => primary;
+
+  @override
+  Future<String?> readMemberDeputyToken() async => delegated;
+
+  @override
+  Future<String?> readActiveToken() async =>
+      active == ActiveSessionSlot.memberDeputy ? delegated : primary;
+
+  @override
+  Future<ActiveSessionSlot> readActiveSessionSlot() async => active;
+
+  @override
+  Future<void> writeMemberDeputyToken(
+    String token, {
+    required bool persist,
+  }) async {
+    delegated = token;
+  }
+
+  @override
+  Future<void> activateMemberDeputy({required bool persist}) async {
+    active = ActiveSessionSlot.memberDeputy;
+  }
+
+  @override
+  Future<void> clearMemberDeputyToken() async {
+    delegated = null;
+    active = ActiveSessionSlot.primary;
+  }
+
+  @override
+  Future<bool> handleUnauthorized({
+    String? requestToken,
+    bool primaryTokenOnly = false,
+  }) async => false;
+
+  @override
+  void setMemberDeputyExpiryHandler(Future<void> Function()? handler) {}
+
+  @override
+  void setPrimarySessionExpiryHandler(Future<void> Function()? handler) {}
 }

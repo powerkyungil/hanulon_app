@@ -108,6 +108,7 @@ abstract final class AppTheme {
     cardBorder: Color(0xBFDCCFE8),
     shadow: Color(0x14241B32),
     primarySoft: AppColors.iconPurplePrimarySoft,
+    primaryText: AppColors.iconPurplePrimaryText,
     accent: AppColors.iconPurpleAccent,
     accentSoft: AppColors.iconPurpleAccentSoft,
     success: Color(0xFF2F8B62),
@@ -136,6 +137,7 @@ abstract final class AppTheme {
     cardBorder: Color(0xBFD6CDBD),
     shadow: Color(0x123A2C1D),
     primarySoft: AppColors.sandPrimarySoft,
+    primaryText: AppColors.sandPrimaryText,
     accent: AppColors.sandAccent,
     accentSoft: AppColors.sandAccentSoft,
     success: Color(0xFF3F7D50),
@@ -164,6 +166,7 @@ abstract final class AppTheme {
     cardBorder: Color(0xFF293755),
     shadow: Color(0x52000000),
     primarySoft: AppColors.darkPrimarySoft,
+    primaryText: AppColors.darkPrimaryText,
     accent: AppColors.darkAccent,
     accentSoft: AppColors.darkAccentSoft,
     success: Color(0xFF43D399),
@@ -243,12 +246,7 @@ abstract final class AppTheme {
           textStyle: AppTextStyles.bodyStrong,
         ),
       ),
-      textButtonTheme: TextButtonThemeData(
-        style: TextButton.styleFrom(
-          foregroundColor: scheme.primary,
-          textStyle: AppTextStyles.label.copyWith(fontWeight: FontWeight.w600),
-        ),
-      ),
+      textButtonTheme: _textButtonTheme(palette.primaryText),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: palette.surfaceSubtle,
@@ -322,25 +320,10 @@ abstract final class AppTheme {
         labelStyle: AppTextStyles.label.copyWith(color: scheme.onSurface),
         padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
       ),
-      segmentedButtonTheme: SegmentedButtonThemeData(
-        style: ButtonStyle(
-          backgroundColor: WidgetStateProperty.resolveWith((states) {
-            return states.contains(WidgetState.selected)
-                ? palette.primarySoft
-                : palette.surface.withValues(alpha: 0.72);
-          }),
-          foregroundColor: WidgetStateProperty.resolveWith((states) {
-            return states.contains(WidgetState.selected)
-                ? scheme.primary
-                : scheme.onSurfaceVariant;
-          }),
-          side: WidgetStatePropertyAll<BorderSide>(
-            BorderSide(color: palette.cardBorder),
-          ),
-          textStyle: const WidgetStatePropertyAll<TextStyle>(
-            AppTextStyles.label,
-          ),
-        ),
+      segmentedButtonTheme: _segmentedButtonTheme(
+        scheme,
+        palette,
+        palette.primaryText,
       ),
       bottomSheetTheme: BottomSheetThemeData(
         backgroundColor: palette.surfaceElevated,
@@ -382,6 +365,40 @@ abstract final class AppTheme {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(5)),
       ),
       progressIndicatorTheme: ProgressIndicatorThemeData(color: scheme.primary),
+    );
+  }
+
+  static TextButtonThemeData _textButtonTheme(Color foreground) {
+    return TextButtonThemeData(
+      style: TextButton.styleFrom(
+        foregroundColor: foreground,
+        textStyle: AppTextStyles.label.copyWith(fontWeight: FontWeight.w600),
+      ),
+    );
+  }
+
+  static SegmentedButtonThemeData _segmentedButtonTheme(
+    ColorScheme scheme,
+    AppThemePalette palette,
+    Color selectedForeground,
+  ) {
+    return SegmentedButtonThemeData(
+      style: ButtonStyle(
+        backgroundColor: WidgetStateProperty.resolveWith((states) {
+          return states.contains(WidgetState.selected)
+              ? palette.primarySoft
+              : palette.surface.withValues(alpha: 0.72);
+        }),
+        foregroundColor: WidgetStateProperty.resolveWith((states) {
+          return states.contains(WidgetState.selected)
+              ? selectedForeground
+              : scheme.onSurfaceVariant;
+        }),
+        side: WidgetStatePropertyAll<BorderSide>(
+          BorderSide(color: palette.cardBorder),
+        ),
+        textStyle: const WidgetStatePropertyAll<TextStyle>(AppTextStyles.label),
+      ),
     );
   }
 }

@@ -29,7 +29,6 @@ class ProfileScreen extends ConsumerStatefulWidget {
 
 class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   final _formKey = GlobalKey<FormState>();
-  final _username = TextEditingController();
   final _nickname = TextEditingController();
   final _combatPower = TextEditingController();
   final _newPassword = TextEditingController();
@@ -99,8 +98,6 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
 
   void _apply(UserProfile profile) {
     _profile = profile;
-    final session = ref.read(authControllerProvider).value;
-    _username.text = profile.username ?? session?.username ?? '';
     _nickname.text = profile.nickname;
     _combatPower.text = _formatInteger(profile.combatPower ?? 0);
     _maxCritRate.text = _formatDecimal(profile.maxCritRate);
@@ -273,7 +270,6 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
 
   @override
   void dispose() {
-    _username.dispose();
     _nickname.dispose();
     _combatPower.dispose();
     _newPassword.dispose();
@@ -349,7 +345,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 CircleAvatar(
                   radius: 30,
                   backgroundColor: palette.primarySoft,
-                  foregroundColor: scheme.primary,
+                  foregroundColor: context.appPalette.primaryText,
                   child: const Icon(Icons.person_rounded, size: 30),
                 ),
                 const SizedBox(width: AppSpacing.space3),
@@ -373,7 +369,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                       const SizedBox(height: AppSpacing.space2),
                       StatusTag(
                         label: session?.role.label ?? _profile!.role.label,
-                        foregroundColor: scheme.primary,
+                        foregroundColor: context.appPalette.primaryText,
                         backgroundColor: palette.primarySoft,
                       ),
                     ],
@@ -397,16 +393,9 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
           _SectionCard(
             icon: Icons.lock_outline_rounded,
             title: '계정 정보',
-            subtitle: '아이디 확인 및 비밀번호 변경',
+            subtitle: '비밀번호 변경',
             initiallyExpanded: true,
             children: <Widget>[
-              AppTextField(
-                label: '아이디',
-                controller: _username,
-                readOnly: true,
-                prefixIcon: Icons.badge_outlined,
-              ),
-              const SizedBox(height: AppSpacing.space4),
               AppTextField(
                 label: '새 비밀번호',
                 controller: _newPassword,

@@ -175,7 +175,7 @@ void main() {
       expect(deputyRepository.updatedNickname, '새 부주명');
     });
 
-    test('세션 복원 시 JWT의 로그인 아이디를 읽기 전용 표시값으로 사용한다', () async {
+    test('세션 복원 시 JWT 로그인 아이디를 내부 세션에 보존한다', () async {
       final storage = _FakeTokenStorage()
         ..token = _tokenWithClaims(
           userId: 7,
@@ -473,7 +473,7 @@ class _FakeDeputyAuthRepository implements DeputyAuthRepository {
   Future<void> resetPassword(int accountId, String password) async {}
 
   @override
-  Future<void> setActive(int accountId, bool isActive) async {}
+  Future<void> deleteAccount(int accountId) async {}
 }
 
 class _FakeSessionMetadataStorage implements SessionMetadataStorage {

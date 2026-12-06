@@ -47,7 +47,6 @@ class _BootstrapScreenState extends ConsumerState<BootstrapScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
     final palette = context.appPalette;
     if (_error != null) {
       return Scaffold(
@@ -69,7 +68,7 @@ class _BootstrapScreenState extends ConsumerState<BootstrapScreen> {
                 padding: const EdgeInsets.all(AppSpacing.space4),
                 child: Icon(
                   Icons.groups_rounded,
-                  color: scheme.primary,
+                  color: context.appPalette.primaryText,
                   size: 32,
                 ),
               ),

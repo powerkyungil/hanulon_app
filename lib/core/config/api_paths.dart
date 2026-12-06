@@ -4,11 +4,15 @@ abstract final class ApiPaths {
   static const deputyAccounts = '/api/v1/deputy-accounts';
   static String deputyAccountPassword(int id) =>
       '/api/v1/deputy-accounts/$id/password';
-  static String deputyAccountActive(int id) =>
-      '/api/v1/deputy-accounts/$id/active';
   static const deputyCharacters = '/api/v1/deputy/characters';
   static const deputyActiveCharacter = '/api/v1/deputy/active-character';
   static const deputyMe = '/api/v1/deputy/me';
+  static String deputyAccount(int id) => '/api/v1/deputy-accounts/$id';
+  static const memberDelegations = '/api/v1/member-delegations';
+  static String memberDelegation(int deputyUserId) =>
+      '/api/v1/member-delegations/$deputyUserId';
+  static const memberDelegationTargets = '/api/v1/member-delegations/targets';
+  static const memberDelegationSession = '/api/v1/member-delegations/session';
   static const register = '/api/v1/auth/register';
   static const pushTokens = '/api/v1/push-tokens';
   static const me = '/api/users/me';

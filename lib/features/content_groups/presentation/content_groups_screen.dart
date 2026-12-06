@@ -16,6 +16,7 @@ import '../../auth/domain/user_role.dart';
 import '../../members/domain/guild_member.dart';
 import '../application/content_group_controller.dart';
 import '../domain/content_group.dart';
+import '../../../core/widgets/app_bottom_sheet.dart';
 
 enum _ContentGroupTab { groups, unassigned }
 
@@ -360,7 +361,7 @@ class _ContentGroupsScreenState extends ConsumerState<ContentGroupsScreen> {
                         child: Icon(
                           Icons.account_tree_outlined,
                           size: 20,
-                          color: Theme.of(context).colorScheme.primary,
+                          color: context.appPalette.primaryText,
                         ),
                       ),
                     ),
@@ -581,7 +582,7 @@ class _ContentGroupsScreenState extends ConsumerState<ContentGroupsScreen> {
   }
 
   Future<void> _showGroupMembers(int groupId, bool canManage) async {
-    await showModalBottomSheet<void>(
+    await showAppBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
@@ -649,7 +650,7 @@ class _OverviewCard extends StatelessWidget {
                   padding: const EdgeInsets.all(AppSpacing.space3),
                   child: Icon(
                     Icons.account_tree_rounded,
-                    color: Theme.of(context).colorScheme.primary,
+                    color: context.appPalette.primaryText,
                   ),
                 ),
               ),
@@ -772,7 +773,7 @@ class _MemberRow extends StatelessWidget {
       leading: CircleAvatar(
         radius: 18,
         backgroundColor: context.appPalette.primarySoft,
-        foregroundColor: Theme.of(context).colorScheme.primary,
+        foregroundColor: context.appPalette.primaryText,
         child: Text(
           member.nickname.characters.firstOrNull ?? '?',
           style: AppTextStyles.label.copyWith(fontWeight: FontWeight.w700),
@@ -902,9 +903,7 @@ class _GroupMembersSheetState extends ConsumerState<_GroupMembersSheet> {
                               leading: CircleAvatar(
                                 radius: 19,
                                 backgroundColor: context.appPalette.primarySoft,
-                                foregroundColor: Theme.of(
-                                  context,
-                                ).colorScheme.primary,
+                                foregroundColor: context.appPalette.primaryText,
                                 child: Text('${index + 1}'),
                               ),
                               title: Text(
@@ -981,7 +980,7 @@ Future<int?> showMemberGroupPicker(
   required GuildMember member,
 }) {
   final currentGroupId = overview.groupForMember(member.id)?.id;
-  return showModalBottomSheet<int>(
+  return showAppBottomSheet<int>(
     context: context,
     useSafeArea: true,
     showDragHandle: true,

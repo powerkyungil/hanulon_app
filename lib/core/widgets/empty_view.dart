@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../app/theme/app_spacing.dart';
+import '../../app/theme/app_theme_palette.dart';
 import '../../app/theme/app_text_styles.dart';
 import 'app_button.dart';
 
@@ -36,7 +37,11 @@ class EmptyView extends StatelessWidget {
               ),
               child: Padding(
                 padding: const EdgeInsets.all(AppSpacing.space4),
-                child: Icon(icon, size: 32, color: scheme.primary),
+                child: Icon(
+                  icon,
+                  size: 32,
+                  color: context.appPalette.primaryText,
+                ),
               ),
             ),
             const SizedBox(height: AppSpacing.space3),

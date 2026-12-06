@@ -257,7 +257,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                         padding: const EdgeInsets.all(AppSpacing.space2),
                         child: Icon(
                           Icons.verified_user_outlined,
-                          color: scheme.primary,
+                          color: context.appPalette.primaryText,
                           size: 22,
                         ),
                       ),

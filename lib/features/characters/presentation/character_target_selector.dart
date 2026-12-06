@@ -13,6 +13,7 @@ import '../../members/application/members_controller.dart';
 import '../../members/domain/guild_member.dart';
 import '../../schedule/application/schedule_controller.dart';
 import '../application/character_target_controller.dart';
+import '../../../core/widgets/app_bottom_sheet.dart';
 
 class GuildCharacterTarget {
   const GuildCharacterTarget({
@@ -82,28 +83,37 @@ class CharacterTargetSelector extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final session = ref.watch(authControllerProvider).value;
-    if (session == null) return const SizedBox.shrink();
+    if (session == null || session.isMemberDeputy) {
+      return const SizedBox.shrink();
+    }
     final selectedKey = ref.watch(selectedCharacterKeyProvider);
     final targetKey = displayCharacterKey(session, selectedKey);
+    final selectedCharacterName = ref.watch(selectedCharacterNameProvider);
+    final selectedCharacterDetail = ref.watch(selectedCharacterDetailProvider);
+    final isOwnMainTarget = targetKey == 'MAIN:${session.userId}';
     final deputyTarget = session.activeCharacter;
-    final label = session.isDeputy
+    final label = session.isDelegated
         ? deputyTarget?.displayName ?? '캐릭터를 선택해 주세요'
-        : targetKey == 'MAIN:${session.userId}'
+        : isOwnMainTarget
         ? session.nickname
+        : selectedCharacterName?.trim().isNotEmpty == true
+        ? selectedCharacterName!
         : '선택한 캐릭터';
-    final detail = session.isDeputy
+    final detail = session.isDelegated
         ? deputyTarget == null
               ? '선택 전에는 참여 기능을 사용할 수 없습니다.'
               : '${deputyTarget.ownerNickname} · ${deputyTarget.typeLabel}'
-        : targetKey == 'MAIN:${session.userId}'
+        : isOwnMainTarget
         ? '본캐 기준'
-        : '대리 대상 · $targetKey';
+        : selectedCharacterDetail?.trim().isNotEmpty == true
+        ? selectedCharacterDetail!
+        : '선택한 캐릭터';
 
     return AppCard(
       key: const ValueKey<String>('character-target-selector'),
-      onTap: () => session.isDeputy
-          ? context.push('/deputy/characters')
-          : _showMemberCharacterSheet(context, ref, session),
+      onTap: session.isDeputy
+          ? () => context.push('/deputy/characters')
+          : () => _showMemberCharacterSheet(context, ref, session),
       child: Row(
         children: <Widget>[
           DecoratedBox(
@@ -115,7 +125,7 @@ class CharacterTargetSelector extends ConsumerWidget {
               padding: const EdgeInsets.all(AppSpacing.space3),
               child: Icon(
                 Icons.person_search_rounded,
-                color: Theme.of(context).colorScheme.primary,
+                color: context.appPalette.primaryText,
               ),
             ),
           ),
@@ -158,7 +168,7 @@ class CharacterTargetSelector extends ConsumerWidget {
       final members = await ref.read(membersControllerProvider.future);
       if (!context.mounted) return;
       final targets = GuildCharacterTarget.fromMembers(members);
-      await showModalBottomSheet<void>(
+      await showAppBottomSheet<void>(
         context: context,
         showDragHandle: true,
         isScrollControlled: true,
@@ -171,10 +181,18 @@ class CharacterTargetSelector extends ConsumerWidget {
           ),
           onSelected: (target) {
             final ownMainKey = 'MAIN:${session.userId}';
+            final isOwnMainTarget = target.characterKey == ownMainKey;
             ref.read(selectedCharacterKeyProvider.notifier).state =
-                target.characterKey == ownMainKey ? null : target.characterKey;
+                isOwnMainTarget ? null : target.characterKey;
             ref.read(selectedCharacterNameProvider.notifier).state =
-                target.characterKey == ownMainKey ? null : target.displayName;
+                isOwnMainTarget ? null : target.displayName;
+            ref
+                .read(selectedCharacterDetailProvider.notifier)
+                .state = isOwnMainTarget
+                ? null
+                : target.ownerNickname.trim().isEmpty
+                ? target.typeLabel
+                : '${target.ownerNickname} · ${target.typeLabel}';
             ref.invalidate(scheduleControllerProvider);
             ref.invalidate(bossVoteControllerProvider);
             Navigator.of(context).pop();

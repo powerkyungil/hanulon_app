@@ -1,11 +1,15 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../auth/application/auth_controller.dart';
 import '../data/support_repository.dart';
 import '../domain/support_request.dart';
 
 class SupportController extends AsyncNotifier<SupportOverview> {
   @override
-  Future<SupportOverview> build() => _fetchOverview();
+  Future<SupportOverview> build() {
+    ref.watch(sessionDataScopeProvider);
+    return _fetchOverview();
+  }
 
   Future<SupportOverview> _fetchOverview() async {
     final requests = await ref.read(supportRepositoryProvider).fetchRequests();

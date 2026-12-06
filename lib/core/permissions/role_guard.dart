@@ -52,6 +52,9 @@ abstract final class RoleGuard {
 
   static bool canManageDeputyAccounts(UserRole role) => isStaff(role);
 
+  static bool canManageMemberDelegations(UserRole role) =>
+      role == UserRole.member;
+
   static bool canEditCollectionStatus({
     required UserRole role,
     required int currentUserId,

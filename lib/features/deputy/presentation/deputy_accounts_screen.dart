@@ -13,11 +13,11 @@ import '../../../core/widgets/app_text_field.dart';
 import '../../../core/widgets/confirm_dialog.dart';
 import '../../../core/widgets/empty_view.dart';
 import '../../../core/widgets/error_view.dart';
-import '../../../core/widgets/status_tag.dart';
 import '../../auth/application/auth_controller.dart';
 import '../../auth/domain/user_role.dart';
 import '../application/deputy_account_controller.dart';
 import '../domain/deputy_account.dart';
+import '../../../core/widgets/app_bottom_sheet.dart';
 
 class DeputyAccountsScreen extends ConsumerStatefulWidget {
   const DeputyAccountsScreen({super.key});
@@ -103,7 +103,7 @@ class _DeputyAccountsScreenState extends ConsumerState<DeputyAccountsScreen> {
             account: account,
             busy: _busyActions.any((key) => key.startsWith('${account.id}:')),
             onResetPassword: () => _resetPassword(account),
-            onToggleActive: () => _toggleActive(account),
+            onDelete: () => _deleteAccount(account),
           );
         },
       ),
@@ -111,7 +111,7 @@ class _DeputyAccountsScreenState extends ConsumerState<DeputyAccountsScreen> {
   }
 
   Future<void> _openCreateSheet() async {
-    final input = await showModalBottomSheet<_DeputyAccountInput>(
+    final input = await showAppBottomSheet<_DeputyAccountInput>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
@@ -145,25 +145,21 @@ class _DeputyAccountsScreenState extends ConsumerState<DeputyAccountsScreen> {
     });
   }
 
-  Future<void> _toggleActive(DeputyAccount account) async {
-    final next = !account.isActive;
+  Future<void> _deleteAccount(DeputyAccount account) async {
     final confirmed = await showAppConfirmDialog(
       context,
-      title: next ? '부주 계정을 활성화할까요?' : '부주 계정을 비활성화할까요?',
-      message: next
-          ? '${account.nickname} 계정으로 다시 로그인할 수 있습니다.'
-          : '기존 세션이 무효화될 수 있습니다. 계정 삭제 대신 비활성화합니다.',
-      confirmLabel: next ? '활성화' : '비활성화',
-      destructive: !next,
+      title: '부주 계정을 삭제할까요?',
+      message:
+          '${account.nickname} 계정을 삭제합니다. 기존 세션은 즉시 무효화되며 일정·투표·손지원 이력은 보존됩니다.',
+      confirmLabel: '계정 삭제',
+      destructive: true,
     );
     if (!confirmed || !mounted) return;
-    await _run('${account.id}:active', () async {
+    await _run('${account.id}:delete', () async {
       await ref
           .read(deputyAccountControllerProvider.notifier)
-          .setActive(account.id, next);
-      _showMessage(
-        next ? '부주 계정을 활성화했습니다.' : '부주 계정을 비활성화했습니다. 기존 세션은 다시 로그인해야 할 수 있습니다.',
-      );
+          .deleteAccount(account.id);
+      _showMessage('부주 계정을 삭제했습니다.');
     });
   }
 
@@ -232,18 +228,17 @@ class _AccountCard extends StatelessWidget {
     required this.account,
     required this.busy,
     required this.onResetPassword,
-    required this.onToggleActive,
+    required this.onDelete,
   });
 
   final DeputyAccount account;
   final bool busy;
   final VoidCallback onResetPassword;
-  final VoidCallback onToggleActive;
+  final VoidCallback onDelete;
 
   @override
   Widget build(BuildContext context) {
     final palette = context.appPalette;
-    final scheme = Theme.of(context).colorScheme;
     final character = account.activeCharacter;
     final characterKey = account.activeCharacterKey;
     return AppCard(
@@ -254,7 +249,7 @@ class _AccountCard extends StatelessWidget {
             children: <Widget>[
               CircleAvatar(
                 backgroundColor: palette.primarySoft,
-                foregroundColor: scheme.primary,
+                foregroundColor: context.appPalette.primaryText,
                 child: const Icon(Icons.badge_outlined),
               ),
               const SizedBox(width: AppSpacing.space3),
@@ -263,19 +258,8 @@ class _AccountCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
                     Text(account.nickname, style: AppTextStyles.cardTitle),
-                    const SizedBox(height: AppSpacing.space1),
-                    Text(account.username, style: AppTextStyles.label),
                   ],
                 ),
-              ),
-              StatusTag(
-                label: account.isActive ? '활성' : '비활성',
-                foregroundColor: account.isActive
-                    ? palette.success
-                    : scheme.onSurfaceVariant,
-                backgroundColor: account.isActive
-                    ? palette.successSoft
-                    : palette.surfaceSubtle,
               ),
             ],
           ),
@@ -301,13 +285,12 @@ class _AccountCard extends StatelessWidget {
               const SizedBox(width: AppSpacing.space2),
               Expanded(
                 child: OutlinedButton.icon(
-                  onPressed: busy ? null : onToggleActive,
-                  icon: Icon(
-                    account.isActive
-                        ? Icons.pause_circle_outline_rounded
-                        : Icons.play_circle_outline_rounded,
+                  onPressed: busy ? null : onDelete,
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: palette.danger,
                   ),
-                  label: Text(account.isActive ? '비활성화' : '활성화'),
+                  icon: const Icon(Icons.delete_outline_rounded),
+                  label: const Text('삭제'),
                 ),
               ),
             ],

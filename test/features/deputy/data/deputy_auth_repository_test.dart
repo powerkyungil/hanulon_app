@@ -81,7 +81,6 @@ void main() {
               'guildId': 9,
               'username': 'shared-deputy',
               'nickname': '공용 부주',
-              'isActive': true,
               'activeCharacterKey': 'MAIN:123',
               'createdAt': '2026-10-05T00:00:00.000Z',
             },
@@ -134,13 +133,13 @@ void main() {
       nickname: '야간 부주',
     );
     await repository.resetPassword(4, 'new-password');
-    await repository.setActive(4, false);
+    await repository.deleteAccount(4);
 
     expect(requests.map((request) => request.method), <String>[
       'PUT',
       'POST',
       'PUT',
-      'PUT',
+      'DELETE',
     ]);
     expect(requests[0].path, '/api/v1/deputy/active-character');
     expect(requests[0].data, <String, String>{'characterKey': 'ALTERNATE:123'});
@@ -152,8 +151,8 @@ void main() {
     });
     expect(requests[2].path, '/api/v1/deputy-accounts/4/password');
     expect(requests[2].data, <String, String>{'password': 'new-password'});
-    expect(requests[3].path, '/api/v1/deputy-accounts/4/active');
-    expect(requests[3].data, <String, bool>{'isActive': false});
+    expect(requests[3].path, '/api/v1/deputy-accounts/4');
+    expect(requests[3].data, isNull);
   });
 }
 

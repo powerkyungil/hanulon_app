@@ -27,16 +27,19 @@ void main() {
     expect(find.text('내 정보 화면'), findsOneWidget);
   });
 
-  testWidgets('내 정보 열기 버튼을 선택해도 내 정보 화면으로 이동한다', (tester) async {
+  testWidgets('계정과 길드의 내 정보 메뉴로 이동한다', (tester) async {
     final router = _router();
     addTearDown(router.dispose);
 
     await tester.pumpWidget(_buildApp(router));
     await tester.pumpAndSettle();
 
-    await tester.tap(
-      find.widgetWithIcon(IconButton, Icons.chevron_right_rounded).first,
+    await tester.scrollUntilVisible(
+      find.text('내 정보'),
+      200,
+      scrollable: find.byType(Scrollable),
     );
+    await tester.tap(find.text('내 정보'));
     await tester.pumpAndSettle();
 
     expect(find.text('내 정보 화면'), findsOneWidget);
