@@ -10,10 +10,6 @@ import 'theme/app_text_styles.dart';
 import 'theme/app_theme_palette.dart';
 import '../features/auth/application/auth_controller.dart';
 import '../features/auth/domain/session.dart';
-import '../features/boss_vote/application/boss_vote_controller.dart';
-import '../features/content_groups/application/content_group_controller.dart';
-import '../features/schedule/application/schedule_controller.dart';
-import '../features/support/application/support_controller.dart';
 import '../features/member_delegations/presentation/member_deputy_target_picker_sheet.dart';
 
 class AppShell extends ConsumerWidget {
@@ -28,7 +24,6 @@ class AppShell extends ConsumerWidget {
     ref.listen(memberDeputySessionNoticeProvider, (previous, next) {
       final message = next;
       if (message == null || !context.mounted) return;
-      _invalidateMemberDeputyFeatureState(ref);
       context.go('/home');
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
@@ -46,10 +41,21 @@ class AppShell extends ConsumerWidget {
                 session: session,
               ),
               onExit: () async {
-                await ref
-                    .read(authControllerProvider.notifier)
-                    .exitMemberDeputyMode();
-                _invalidateMemberDeputyFeatureState(ref);
+                try {
+                  await ref
+                      .read(authControllerProvider.notifier)
+                      .exitMemberDeputyMode();
+                } catch (_) {
+                  if (!context.mounted) return;
+                  ScaffoldMessenger.of(context)
+                    ..hideCurrentSnackBar()
+                    ..showSnackBar(
+                      const SnackBar(
+                        content: Text('부주 모드를 종료하지 못했습니다. 다시 시도해 주세요.'),
+                      ),
+                    );
+                  return;
+                }
                 if (context.mounted) context.go('/home');
               },
             ),
@@ -133,13 +139,6 @@ class AppShell extends ConsumerWidget {
         ),
       ),
     );
-  }
-
-  void _invalidateMemberDeputyFeatureState(WidgetRef ref) {
-    ref.invalidate(scheduleControllerProvider);
-    ref.invalidate(bossVoteControllerProvider);
-    ref.invalidate(supportOverviewProvider);
-    ref.invalidate(contentGroupOverviewProvider);
   }
 }
 

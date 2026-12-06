@@ -12,11 +12,7 @@ import '../../../core/widgets/empty_view.dart';
 import '../../../core/widgets/error_view.dart';
 import '../../auth/application/auth_controller.dart';
 import '../../auth/domain/session.dart';
-import '../../boss_vote/application/boss_vote_controller.dart';
-import '../../content_groups/application/content_group_controller.dart';
 import '../../deputy/domain/deputy_character.dart';
-import '../../schedule/application/schedule_controller.dart';
-import '../../support/application/support_controller.dart';
 import '../data/member_delegation_repository.dart';
 import '../domain/member_delegation.dart';
 import '../../../core/widgets/app_bottom_sheet.dart';
@@ -106,11 +102,9 @@ class _MemberDeputyTargetPickerSheetState
       await ref
           .read(authControllerProvider.notifier)
           .startMemberDeputySession(response, selectedCharacter: character);
+      // Feature data refetches on its own: those providers watch the
+      // session's data scope, so nothing is left stale if the sheet closed.
       if (!mounted || revision != _sessionRevision) return;
-      ref.invalidate(scheduleControllerProvider);
-      ref.invalidate(bossVoteControllerProvider);
-      ref.invalidate(supportOverviewProvider);
-      ref.invalidate(contentGroupOverviewProvider);
       Navigator.of(context).pop();
     } catch (error) {
       if (!mounted || revision != _sessionRevision || cancelToken.isCancelled) {

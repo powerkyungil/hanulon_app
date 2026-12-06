@@ -164,11 +164,12 @@ class _MasterSettingsScreenState extends ConsumerState<MasterSettingsScreen> {
                 hintText: '오딘 길드',
               ),
               const SizedBox(height: AppSpacing.space3),
-              DecoratedBox(
-                decoration: BoxDecoration(
-                  color: palette.surfaceSubtle,
-                  borderRadius: BorderRadius.circular(AppRadii.control),
-                ),
+              // Material (not DecoratedBox) so the tile's ink splash paints
+              // on this surface instead of being hidden behind it.
+              Material(
+                color: palette.surfaceSubtle,
+                borderRadius: BorderRadius.circular(AppRadii.control),
+                clipBehavior: Clip.antiAlias,
                 child: SwitchListTile.adaptive(
                   contentPadding: const EdgeInsets.symmetric(
                     horizontal: AppSpacing.space3,

@@ -1276,9 +1276,9 @@ class _BossListSheetState extends State<_BossListSheet> {
                   horizontal: AppSpacing.screenHorizontal,
                 ),
                 itemCount: _definitions.length,
-                onReorder: (oldIndex, newIndex) {
+                // onReorderItem already adjusts newIndex for the removed item.
+                onReorderItem: (oldIndex, newIndex) {
                   setState(() {
-                    if (newIndex > oldIndex) newIndex--;
                     final item = _definitions.removeAt(oldIndex);
                     _definitions.insert(newIndex, item);
                     _dirty = true;

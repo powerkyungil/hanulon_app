@@ -679,3 +679,12 @@ final authControllerProvider = AsyncNotifierProvider<AuthController, Session?>(
 );
 
 final memberDeputySessionNoticeProvider = StateProvider<String?>((ref) => null);
+
+/// The active session's data scope (see [Session.dataScopeKey]). Watch it in
+/// data providers that must refetch when a member enters, switches or exits
+/// member-deputy mode.
+final sessionDataScopeProvider = Provider<String?>(
+  (ref) => ref.watch(
+    authControllerProvider.select((value) => value.value?.dataScopeKey),
+  ),
+);

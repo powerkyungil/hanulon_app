@@ -67,6 +67,14 @@ class Session {
 
   String? get activeCharacterKey => activeCharacter?.characterKey;
 
+  /// Whose data this session acts on. Changes when switching between the
+  /// member's own session and a member-deputy target, so data providers
+  /// that watch it refetch for the new identity.
+  String get dataScopeKey => isDelegated
+      ? '${principalType.apiValue}:$userId:'
+            '${effectiveUserId ?? ownerUserId}:$activeCharacterKey'
+      : '${principalType.apiValue}:$userId';
+
   int get actualUserId => deputyUserId ?? userId;
 
   String get actualUsername => deputyUsername ?? username;

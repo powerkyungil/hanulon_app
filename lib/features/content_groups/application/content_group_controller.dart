@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../auth/application/auth_controller.dart';
 import '../../members/data/member_repository.dart';
 import '../../members/domain/guild_member.dart';
 import '../data/content_group_repository.dart';
@@ -7,7 +8,10 @@ import '../domain/content_group.dart';
 
 class ContentGroupController extends AsyncNotifier<ContentGroupOverview> {
   @override
-  Future<ContentGroupOverview> build() => _fetchOverview();
+  Future<ContentGroupOverview> build() {
+    ref.watch(sessionDataScopeProvider);
+    return _fetchOverview();
+  }
 
   Future<ContentGroupOverview> _fetchOverview() async {
     final result = await Future.wait<Object>(<Future<Object>>[
