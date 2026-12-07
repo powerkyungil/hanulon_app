@@ -948,9 +948,6 @@ class _PreviewScheduleRepository implements ScheduleRepository {
   }) async => const OcrAnalysis(fields: <OcrField>[]);
 
   @override
-  Future<void> createBoss(BossDefinition definition) async {}
-
-  @override
   Future<ScheduleOverview> fetchOverview() async {
     final now = DateTime.utc(2026, 8, 11, 3).millisecondsSinceEpoch;
     return ScheduleOverview(
@@ -986,9 +983,6 @@ class _PreviewScheduleRepository implements ScheduleRepository {
   Future<void> deleteAll() async {}
 
   @override
-  Future<void> deleteBoss(int id) async {}
-
-  @override
   Future<void> deleteSchedule(int id) async {}
 
   @override
@@ -996,12 +990,6 @@ class _PreviewScheduleRepository implements ScheduleRepository {
 
   @override
   Future<List<OcrTemplate>> fetchOcrTemplates() async => const <OcrTemplate>[];
-
-  @override
-  Future<void> resetBosses() async {}
-
-  @override
-  Future<void> reorderBosses(List<BossDefinition> definitions) async {}
 
   @override
   Future<void> saveParticipationTargets(Set<int> bossDefinitionIds) async {}

@@ -4,7 +4,6 @@ import 'package:odin_guild_app/core/network/api_client.dart';
 import 'package:odin_guild_app/core/storage/token_storage.dart';
 import 'package:odin_guild_app/core/time/server_clock.dart';
 import 'package:odin_guild_app/features/schedule/data/schedule_repository.dart';
-import 'package:odin_guild_app/features/schedule/domain/boss_definition.dart';
 import 'package:odin_guild_app/features/schedule/domain/boss_schedule.dart';
 
 void main() {
@@ -149,9 +148,7 @@ void main() {
         Response<Object?>(
           requestOptions: options,
           statusCode:
-              options.method == 'POST' &&
-                  (options.path == '/api/v1/schedules' ||
-                      options.path == '/api/v1/bosses')
+              options.method == 'POST' && options.path == '/api/v1/schedules'
               ? 201
               : options.path.startsWith('/api/v1/participants/') ||
                     options.path.endsWith('/cut') ||
@@ -172,24 +169,8 @@ void main() {
       spawnTime: 1_786_406_400_000,
       isMung: false,
     );
-    const definition = BossDefinition(
-      id: 3,
-      type: '본섭',
-      region: '요툰하임',
-      boss: '파르바',
-      cooldownHours: 12,
-      timeText: null,
-      days: <String>[],
-      color: null,
-      sortOrder: 0,
-    );
-
     await repository.createSchedules(<BossSchedule>[schedule]);
     await repository.saveParticipationTargets(<int>{3, 9});
-    await repository.createBoss(definition);
-    await repository.deleteBoss(3);
-    await repository.reorderBosses(<BossDefinition>[definition]);
-    await repository.resetBosses();
     await repository.cut(schedule);
     await repository.mung(schedule);
     await repository.deleteSchedule(7);
@@ -207,22 +188,13 @@ void main() {
     expect(requests[1].method, 'PUT');
     expect(requests[1].path, '/api/v1/participation-targets');
     expect((requests[1].data as Map)['bossDefinitionIds'], <int>[3, 9]);
-    expect(requests[2].path, '/api/v1/bosses');
-    expect((requests[2].data as Map)['cooldownHours'], 12);
-    expect((requests[2].data as Map)['days'], isEmpty);
-    expect(requests[3].method, 'DELETE');
-    expect(requests[3].path, '/api/v1/bosses/3');
-    expect(requests[4].method, 'PUT');
-    expect(requests[4].path, '/api/v1/bosses/order');
-    expect((requests[4].data as Map)['bossIds'], <int>[3]);
-    expect(requests[5].path, '/api/v1/bosses/reset');
-    expect(requests[6].path, '/api/v1/schedules/cut');
-    expect(requests[7].path, '/api/v1/schedules/mung');
-    expect(requests[8].path, '/api/v1/schedules/7');
-    expect(requests[9].path, '/api/v1/schedules');
-    expect(requests[10].method, 'PUT');
+    expect(requests[2].path, '/api/v1/schedules/cut');
+    expect(requests[3].path, '/api/v1/schedules/mung');
+    expect(requests[4].path, '/api/v1/schedules/7');
+    expect(requests[5].path, '/api/v1/schedules');
+    expect(requests[6].method, 'PUT');
     expect(
-      requests[10].path,
+      requests[6].path,
       '/api/v1/participants/${Uri.encodeComponent('파르바')}',
     );
     expect(joined, isTrue);
