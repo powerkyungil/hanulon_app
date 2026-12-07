@@ -33,6 +33,9 @@ abstract final class RoleGuard {
 
   static bool canManageGuildSettings(UserRole role) => role == UserRole.master;
 
+  /// 길던 요일·시각 설정은 길드장과 부길드장(운영진)만 할 수 있다.
+  static bool canManageGuildDungeon(UserRole role) => isStaff(role);
+
   static bool canManageNotices(UserRole role) => isStaff(role);
 
   static bool canManageCollections(UserRole role) => isStaff(role);

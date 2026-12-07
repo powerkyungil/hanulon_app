@@ -340,6 +340,7 @@ class ApiScheduleRepository
         days: days,
         color: json['color']?.toString(),
         sortOrder: _optionalInt(json['sortOrder'] ?? json['sort_order']) ?? 0,
+        effectiveAt: _optionalInt(json['effectiveAt'] ?? json['effective_at']),
       );
     }).toList();
   }

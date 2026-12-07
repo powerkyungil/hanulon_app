@@ -96,6 +96,13 @@ class ScheduleController extends AsyncNotifier<ScheduleOverview> {
     return joined;
   }
 
+  /// 보스 목록(고정 일정 규칙 포함)이 바뀐 뒤 목록·일정·투표를 다시 불러온다.
+  Future<void> reloadBossCatalog() async {
+    ref.invalidate(bossDefinitionsProvider);
+    await refresh();
+    _invalidateBossVotes();
+  }
+
   void _invalidateBossVotes() {
     ref.invalidate(bossVoteControllerProvider);
   }

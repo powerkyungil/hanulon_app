@@ -111,5 +111,12 @@ void main() {
       expect(RoleGuard.canManageSupport(UserRole.admin), isTrue);
       expect(RoleGuard.canManageSupport(UserRole.member), isFalse);
     });
+
+    test('길던 요일·시각 설정은 길드장과 부길드장만 가능하다', () {
+      expect(RoleGuard.canManageGuildDungeon(UserRole.master), isTrue);
+      expect(RoleGuard.canManageGuildDungeon(UserRole.admin), isTrue);
+      expect(RoleGuard.canManageGuildDungeon(UserRole.member), isFalse);
+      expect(RoleGuard.canManageGuildDungeon(UserRole.deputy), isFalse);
+    });
   });
 }
