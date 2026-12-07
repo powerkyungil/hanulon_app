@@ -119,6 +119,19 @@ void main() {
     expect(find.text('참여 보스 설정'), findsNothing);
   });
 
+  testWidgets('운영진에게도 보스 추가·삭제·순서 변경·초기화 메뉴를 노출하지 않는다', (tester) async {
+    await tester.pumpWidget(
+      _buildApp(const ScheduleCreateScreen(), role: UserRole.admin),
+    );
+    await tester.pumpAndSettle();
+
+    // 보스 목록은 서버 고정 목록이라 앱에서 관리 메뉴를 제공하지 않는다.
+    expect(find.byTooltip('보스 관리'), findsNothing);
+    expect(find.text('새 보스 추가'), findsNothing);
+    expect(find.text('보스 목록 관리'), findsNothing);
+    expect(find.text('참여 보스 설정'), findsOneWidget);
+  });
+
   testWidgets('본섭 보스만 적용하면 본섭 입력값을 비운다', (tester) async {
     tester.view.physicalSize = const Size(800, 1000);
     tester.view.devicePixelRatio = 1;
@@ -179,10 +192,14 @@ void main() {
   });
 }
 
-Widget _buildApp(Widget home, {ScheduleRepository? repository}) {
+Widget _buildApp(
+  Widget home, {
+  ScheduleRepository? repository,
+  UserRole role = UserRole.member,
+}) {
   return ProviderScope(
     overrides: [
-      authControllerProvider.overrideWith(_MemberAuthController.new),
+      authControllerProvider.overrideWith(() => _MemberAuthController(role)),
       scheduleRepositoryProvider.overrideWithValue(
         repository ?? _FakeScheduleRepository(),
       ),
@@ -193,14 +210,18 @@ Widget _buildApp(Widget home, {ScheduleRepository? repository}) {
 }
 
 class _MemberAuthController extends AuthController {
+  _MemberAuthController(this.role);
+
+  final UserRole role;
+
   @override
   Future<Session?> build() async {
-    return const Session(
+    return Session(
       accessToken: 'test-token',
       userId: 1,
       username: 'member',
       nickname: '길드원',
-      role: UserRole.member,
+      role: role,
     );
   }
 }
@@ -302,9 +323,6 @@ class _FakeScheduleRepository implements ScheduleRepository {
   }) async => const OcrAnalysis(fields: <OcrField>[]);
 
   @override
-  Future<void> createBoss(BossDefinition definition) async {}
-
-  @override
   Future<void> createSchedules(List<BossSchedule> schedules) async {
     createdSchedules.addAll(schedules);
   }
@@ -316,9 +334,6 @@ class _FakeScheduleRepository implements ScheduleRepository {
   Future<void> deleteAll() async {}
 
   @override
-  Future<void> deleteBoss(int id) async {}
-
-  @override
   Future<void> deleteSchedule(int id) async {}
 
   @override
@@ -326,12 +341,6 @@ class _FakeScheduleRepository implements ScheduleRepository {
 
   @override
   Future<void> mung(BossSchedule schedule) async {}
-
-  @override
-  Future<void> reorderBosses(List<BossDefinition> definitions) async {}
-
-  @override
-  Future<void> resetBosses() async {}
 
   @override
   Future<void> saveParticipationTargets(Set<int> bossDefinitionIds) async {}

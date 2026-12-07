@@ -326,13 +326,9 @@ flowchart TD
   - 보스별 간격 입력: `2410`, `10분 20초` 등 기존 입력 형식 지원
   - 챕터만 적용, 전체 적용
   - Enter 입력 시 해당 챕터 적용
-- 고정 일정
-  - 보스명, 지역, 시각, 요일, 색상
-- 보스 관리
-  - 보스 추가·삭제
-  - 쿨타임·지역·유형 설정
-  - 보스 표시 순서 변경
-  - 기본 보스 초기화
+- 보스 목록
+  - 서버 고정 목록(`GET /api/v1/bosses`)을 모든 길드가 같은 순서로 사용한다. 고정 일정 보스도 이 목록에 포함된다.
+  - 앱은 보스 추가·삭제·순서 변경·초기화 UI를 제공하지 않는다. 쓰기 API(`POST /api/v1/bosses`, `DELETE /api/v1/bosses/:id`, `PUT /api/v1/bosses/order`, `POST /api/v1/bosses/reset`)는 서버가 409 `BOSS_CATALOG_MANAGED`로 거절한다.
 - 참여 보스 설정
   - 본섭·침공 유형을 구분해 참여 버튼을 노출할 보스 선택
   - 보스명 대신 `bossDefinitionId`로 저장해 같은 이름의 서로 다른 유형·지역 보스를 독립 설정
@@ -559,7 +555,7 @@ Flutter 1차 구현은 기존 V1이 아닌 안정적인 V2 API를 사용한다.
 | 인증 | `POST /api/v1/auth/login`, `POST /api/v1/auth/register`, `POST /api/v1/deputy-auth/register`, `GET/PUT/DELETE /api/users/me` |
 | 사용자 | `GET /api/users`, `PUT /api/admin/users/:id/role`, `PUT /api/admin/guild/master`, `PUT /api/admin/users/:id/reset-password`, `DELETE /api/admin/users/:id` |
 | 공통 | `GET /api/time`, `GET/POST /api/settings`, `GET/POST /api/invites` |
-| 보스 정의 | `GET /api/custom-bosses`, `POST /api/custom-bosses`, `POST /api/custom-bosses/reorder`, `DELETE /api/custom-bosses/:id` |
+| 보스 정의 | `GET /api/v1/bosses` (서버 고정 목록, 조회 전용) |
 | 보스 일정 | `GET/POST /api/schedules`, `DELETE /api/schedules/:id`, `DELETE /api/schedules-all`, `POST /api/schedules/cut`, `POST /api/schedules/mung` |
 | OCR | `GET /api/ocr/templates`, `POST /api/ocr/boss-schedule` |
 | 일정 참여 | `GET/PUT /api/v1/participation-targets` (`bossDefinitionIds`), `GET /api/participants`, `GET /api/participation-states`, `POST /api/participants/:boss` (대상 지정 시 `characterKey`) |

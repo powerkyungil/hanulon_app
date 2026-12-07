@@ -151,9 +151,6 @@ class _FakeScheduleRepository implements ScheduleRepository {
   }) async => const OcrAnalysis(fields: <OcrField>[]);
 
   @override
-  Future<void> createBoss(BossDefinition definition) async {}
-
-  @override
   Future<ScheduleOverview> fetchOverview() async {
     if (overview case final overview?) return overview;
     return ScheduleOverview(
@@ -179,9 +176,6 @@ class _FakeScheduleRepository implements ScheduleRepository {
   Future<void> deleteAll() async {}
 
   @override
-  Future<void> deleteBoss(int id) async {}
-
-  @override
   Future<void> deleteSchedule(int id) async {}
 
   @override
@@ -189,12 +183,6 @@ class _FakeScheduleRepository implements ScheduleRepository {
 
   @override
   Future<List<OcrTemplate>> fetchOcrTemplates() async => const <OcrTemplate>[];
-
-  @override
-  Future<void> resetBosses() async {}
-
-  @override
-  Future<void> reorderBosses(List<BossDefinition> definitions) async {}
 
   @override
   Future<void> saveParticipationTargets(Set<int> bossDefinitionIds) async {}

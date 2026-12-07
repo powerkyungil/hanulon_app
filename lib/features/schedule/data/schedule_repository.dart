@@ -23,14 +23,6 @@ abstract interface class ScheduleRepository {
 
   Future<void> saveParticipationTargets(Set<int> bossDefinitionIds);
 
-  Future<void> createBoss(BossDefinition definition);
-
-  Future<void> deleteBoss(int id);
-
-  Future<void> reorderBosses(List<BossDefinition> definitions);
-
-  Future<void> resetBosses();
-
   Future<List<OcrTemplate>> fetchOcrTemplates();
 
   Future<OcrAnalysis> analyzeScreenshot({
@@ -94,7 +86,7 @@ class ApiScheduleRepository
       ),
       _apiClient.get<int>(ApiPaths.serverTime, decode: _decodeServerTime),
       _apiClient.get<List<BossDefinition>>(
-        ApiPaths.customBosses,
+        ApiPaths.bosses,
         decode: _decodeBossDefinitions,
       ),
     ]);
@@ -136,7 +128,7 @@ class ApiScheduleRepository
   @override
   Future<List<BossDefinition>> fetchBossDefinitions() {
     return _apiClient.get<List<BossDefinition>>(
-      ApiPaths.customBosses,
+      ApiPaths.bosses,
       decode: _decodeBossDefinitions,
     );
   }
@@ -150,47 +142,6 @@ class ApiScheduleRepository
       },
       decode: (_) {},
     );
-  }
-
-  @override
-  Future<void> createBoss(BossDefinition definition) {
-    return _apiClient.post<void>(
-      ApiPaths.customBosses,
-      data: <String, dynamic>{
-        'type': definition.type,
-        'region': definition.region,
-        'boss': definition.boss,
-        'cooldownHours': definition.cooldownHours,
-        'timeText': definition.timeText,
-        'days': definition.days,
-        'color': definition.color,
-      },
-      decode: (_) {},
-    );
-  }
-
-  @override
-  Future<void> deleteBoss(int id) {
-    return _apiClient.delete<void>(
-      '${ApiPaths.customBosses}/$id',
-      decode: (_) {},
-    );
-  }
-
-  @override
-  Future<void> reorderBosses(List<BossDefinition> definitions) {
-    return _apiClient.put<void>(
-      ApiPaths.customBossesReorder,
-      data: <String, dynamic>{
-        'bossIds': definitions.map((item) => item.id).toList(),
-      },
-      decode: (_) {},
-    );
-  }
-
-  @override
-  Future<void> resetBosses() {
-    return _apiClient.post<void>(ApiPaths.resetBosses, decode: (_) {});
   }
 
   @override

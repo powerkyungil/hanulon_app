@@ -5,7 +5,6 @@ import '../../characters/application/character_target_controller.dart';
 import '../../boss_vote/application/boss_vote_controller.dart';
 import '../data/schedule_repository.dart';
 import '../domain/boss_schedule.dart';
-import '../domain/boss_definition.dart';
 import '../domain/schedule_overview.dart';
 
 class ScheduleController extends AsyncNotifier<ScheduleOverview> {
@@ -58,31 +57,6 @@ class ScheduleController extends AsyncNotifier<ScheduleOverview> {
     await ref
         .read(scheduleRepositoryProvider)
         .saveParticipationTargets(bossDefinitionIds);
-    await refresh();
-    _invalidateBossVotes();
-  }
-
-  Future<void> createBoss(BossDefinition definition) async {
-    await ref.read(scheduleRepositoryProvider).createBoss(definition);
-    ref.invalidate(bossDefinitionsProvider);
-    await refresh();
-  }
-
-  Future<void> deleteBoss(int id) async {
-    await ref.read(scheduleRepositoryProvider).deleteBoss(id);
-    ref.invalidate(bossDefinitionsProvider);
-    await refresh();
-    _invalidateBossVotes();
-  }
-
-  Future<void> reorderBosses(List<BossDefinition> definitions) async {
-    await ref.read(scheduleRepositoryProvider).reorderBosses(definitions);
-    ref.invalidate(bossDefinitionsProvider);
-  }
-
-  Future<void> resetBosses() async {
-    await ref.read(scheduleRepositoryProvider).resetBosses();
-    ref.invalidate(bossDefinitionsProvider);
     await refresh();
     _invalidateBossVotes();
   }
