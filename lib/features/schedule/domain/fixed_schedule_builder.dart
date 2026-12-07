@@ -47,6 +47,9 @@ abstract final class FixedScheduleBuilder {
             nowMilliseconds - const Duration(minutes: 30).inMilliseconds) {
           continue;
         }
+        // 적용 시작 이전 회차는 당시 규칙이 달랐으므로 현재 규칙으로 만들지 않는다.
+        final effectiveAt = definition.effectiveAt;
+        if (effectiveAt != null && spawnTime < effectiveAt) continue;
         schedules.add(
           BossSchedule(
             id: null,

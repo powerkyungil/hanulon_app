@@ -329,6 +329,11 @@ flowchart TD
 - 보스 목록
   - 서버 고정 목록(`GET /api/v1/bosses`)을 모든 길드가 같은 순서로 사용한다. 고정 일정 보스도 이 목록에 포함된다.
   - 앱은 보스 추가·삭제·순서 변경·초기화 UI를 제공하지 않는다. 쓰기 API(`POST /api/v1/bosses`, `DELETE /api/v1/bosses/:id`, `PUT /api/v1/bosses/order`, `POST /api/v1/bosses/reset`)는 서버가 409 `BOSS_CATALOG_MANAGED`로 거절한다.
+- 길던 일정
+  - 길드장·부길드장은 `더보기 > 길던 일정`에서 주 1회 길던의 요일 하나와 한국 시각 하나를 설정·수정한다. 일반 길드원에게는 메뉴를 노출하지 않고, 부주·회원 부주 세션은 진입하지 못한다. 해제 기능은 없다.
+  - 설정한 길드만 보스 목록에 `고정|공통|길던` 정의가 내려오며, 미설정 길드는 길던을 표시하지 않는다.
+  - 바꾼 설정은 저장 시점 이후 회차부터 적용된다. 보스 정의의 `effectiveAt`(epoch ms)보다 이른 회차는 클라이언트가 현재 규칙으로 생성하지 않는다. 지난 회차와 투표는 서버가 당시 규칙으로 계산한다.
+  - 저장 후 보스 목록·일정·투표를 다시 불러와 바로 반영한다.
 - 참여 보스 설정
   - 본섭·침공 유형을 구분해 참여 버튼을 노출할 보스 선택
   - 보스명 대신 `bossDefinitionId`로 저장해 같은 이름의 서로 다른 유형·지역 보스를 독립 설정
@@ -556,6 +561,7 @@ Flutter 1차 구현은 기존 V1이 아닌 안정적인 V2 API를 사용한다.
 | 사용자 | `GET /api/users`, `PUT /api/admin/users/:id/role`, `PUT /api/admin/guild/master`, `PUT /api/admin/users/:id/reset-password`, `DELETE /api/admin/users/:id` |
 | 공통 | `GET /api/time`, `GET/POST /api/settings`, `GET/POST /api/invites` |
 | 보스 정의 | `GET /api/v1/bosses` (서버 고정 목록, 조회 전용) |
+| 길던 일정 | `GET /api/v1/guild/fixed-schedules/guild-dungeon` (미설정 시 `data: null`), `PUT` 같은 경로 `{ "dayOfWeek": 1~7, "timeText": "HH:mm:ss" }` (MASTER·ADMIN) |
 | 보스 일정 | `GET/POST /api/schedules`, `DELETE /api/schedules/:id`, `DELETE /api/schedules-all`, `POST /api/schedules/cut`, `POST /api/schedules/mung` |
 | OCR | `GET /api/ocr/templates`, `POST /api/ocr/boss-schedule` |
 | 일정 참여 | `GET/PUT /api/v1/participation-targets` (`bossDefinitionIds`), `GET /api/participants`, `GET /api/participation-states`, `POST /api/participants/:boss` (대상 지정 시 `characterKey`) |

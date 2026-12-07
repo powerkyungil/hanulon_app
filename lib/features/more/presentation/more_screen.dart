@@ -50,6 +50,13 @@ class MoreScreen extends ConsumerWidget {
       masterOnly: true,
     ),
     _MenuItem(
+      Icons.event_repeat_rounded,
+      '길던 일정',
+      route: '/guild-dungeon',
+      badge: '운영진',
+      staffOnly: true,
+    ),
+    _MenuItem(
       Icons.badge_outlined,
       '부주 계정',
       route: '/deputy-accounts',

@@ -23,6 +23,7 @@ import '../features/members/presentation/member_detail_screen.dart';
 import '../features/members/presentation/members_screen.dart';
 import '../features/notice/presentation/notice_screen.dart';
 import '../features/schedule/presentation/schedule_screen.dart';
+import '../features/schedule/presentation/guild_dungeon_settings_screen.dart';
 import '../features/schedule/presentation/schedule_create_screen.dart';
 import '../features/settings/presentation/master_settings_screen.dart';
 import '../features/siege/presentation/siege_screen.dart';
@@ -148,6 +149,12 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             _noTransitionPage(state, const MasterSettingsScreen()),
       ),
       GoRoute(
+        path: '/guild-dungeon',
+        name: 'guildDungeon',
+        pageBuilder: (_, state) =>
+            _noTransitionPage(state, const GuildDungeonSettingsScreen()),
+      ),
+      GoRoute(
         path: '/deputy-accounts',
         name: 'deputyAccounts',
         pageBuilder: (_, state) =>
@@ -249,6 +256,10 @@ String? _redirectForSession(Session? session, String path) {
       !RoleGuard.canManageDeputyAccounts(session.role)) {
     return '/home';
   }
+  if (path == '/guild-dungeon' &&
+      !RoleGuard.canManageGuildDungeon(session.role)) {
+    return '/home';
+  }
   return null;
 }
 
@@ -261,6 +272,7 @@ bool _deputyForbiddenPath(String path) {
       path == '/siege' ||
       path == '/schedule/create' ||
       path == '/deputy-accounts' ||
+      path == '/guild-dungeon' ||
       path == '/member-delegations';
 }
 

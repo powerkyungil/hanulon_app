@@ -32,6 +32,8 @@ abstract final class ApiPaths {
   static const serverTime = '/api/v1/time';
   static const legacyServerTime = '/api/time';
   static const guildSettings = '/api/v1/guild/settings';
+  static const guildDungeonSchedule =
+      '/api/v1/guild/fixed-schedules/guild-dungeon';
   static const guildInvites = '/api/v1/auth/invites';
   static const legacySettings = '/api/settings';
   static const legacyInvites = '/api/invites';
@@ -48,7 +50,6 @@ abstract final class ApiPaths {
   static const legacySchedulesMung = '/api/schedules/mung';
   static const legacySchedulesAll = '/api/schedules-all';
   static const legacyCustomBosses = '/api/custom-bosses';
-  static const legacyCustomBossesReorder = '/api/custom-bosses/reorder';
   static const legacyResetBosses = '/api/admin/reset-bosses';
   static const legacyParticipants = '/api/participants';
   static const legacyParticipationTargets = '/api/participation-targets';
