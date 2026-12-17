@@ -24,6 +24,7 @@ import '../features/members/presentation/members_screen.dart';
 import '../features/notice/presentation/notice_screen.dart';
 import '../features/schedule/presentation/schedule_screen.dart';
 import '../features/schedule/presentation/guild_dungeon_settings_screen.dart';
+import '../features/schedule/presentation/invasion_servers_screen.dart';
 import '../features/schedule/presentation/schedule_create_screen.dart';
 import '../features/settings/presentation/master_settings_screen.dart';
 import '../features/siege/presentation/siege_screen.dart';
@@ -155,6 +156,12 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             _noTransitionPage(state, const GuildDungeonSettingsScreen()),
       ),
       GoRoute(
+        path: '/invasion-servers',
+        name: 'invasionServers',
+        pageBuilder: (_, state) =>
+            _noTransitionPage(state, const InvasionServersScreen()),
+      ),
+      GoRoute(
         path: '/deputy-accounts',
         name: 'deputyAccounts',
         pageBuilder: (_, state) =>
@@ -190,6 +197,9 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                     ),
                     targetSpawnTime: int.tryParse(
                       state.uri.queryParameters['spawnTime'] ?? '',
+                    ),
+                    targetInvasionServer: int.tryParse(
+                      state.uri.queryParameters['invasionServer'] ?? '',
                     ),
                   ),
                 ),

@@ -42,6 +42,8 @@ abstract final class ApiPaths {
   static const schedulesMung = '/api/v1/schedules/mung';
   static const schedulesAll = '/api/v1/schedules';
   static const bosses = '/api/v1/bosses';
+  static const invasionServers = '/api/v1/invasion-servers';
+  static String invasionServer(int slot) => '/api/v1/invasion-servers/$slot';
   static const participants = '/api/v1/participants';
   static const participationTargets = '/api/v1/participation-targets';
   static const participationStates = '/api/v1/participation-states';

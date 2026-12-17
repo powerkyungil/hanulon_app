@@ -84,6 +84,26 @@ class ApiClient {
     }
   }
 
+  Future<T> patch<T>(
+    String path, {
+    Object? data,
+    ApiAuthTokenMode authTokenMode = ApiAuthTokenMode.active,
+    CancelToken? cancelToken,
+    required T Function(Object? data) decode,
+  }) async {
+    try {
+      final response = await _dio.patch<Object?>(
+        path,
+        data: data,
+        options: _optionsFor(authTokenMode),
+        cancelToken: cancelToken,
+      );
+      return decode(response.data);
+    } on DioException catch (error) {
+      throw ApiException.fromDio(error);
+    }
+  }
+
   Future<T> delete<T>(
     String path, {
     Object? data,

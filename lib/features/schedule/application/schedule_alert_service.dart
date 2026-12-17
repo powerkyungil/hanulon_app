@@ -6,6 +6,7 @@ import '../../../core/notifications/boss_schedule_voice.dart';
 import '../../push_notifications/application/push_notification_service.dart';
 import '../../push_notifications/data/recent_notification_store.dart';
 import '../../push_notifications/domain/boss_push_payload.dart';
+import '../domain/invasion_server.dart';
 
 class ScheduleAlertService {
   ScheduleAlertService(
@@ -29,9 +30,16 @@ class ScheduleAlertService {
     required int spawnTime,
     required int leadSeconds,
     required String message,
+    int? invasionServer,
+    String? invasionServerName,
   }) async {
     try {
-      final occurrenceKey = '$bossDefinitionId:$spawnTime:$leadSeconds';
+      final occurrenceKey = bossOccurrenceKey(
+        bossDefinitionId: bossDefinitionId,
+        invasionServer: invasionServer,
+        spawnTime: spawnTime,
+        leadSeconds: leadSeconds,
+      );
       final notificationKey = 'boss:local:$occurrenceKey';
       final isNew = await _recentNotificationStore.claim(
         notificationKey: notificationKey,
@@ -48,11 +56,13 @@ class ScheduleAlertService {
         boss: boss,
         spawnTime: spawnTime,
         leadSeconds: leadSeconds,
+        invasionServer: invasionServer,
+        invasionServerName: invasionServerName,
       );
       await _notifications.show(
         notificationIdFor(notificationKey),
         '보스 스케줄',
-        message,
+        bossNotificationBody(message, invasionServerName),
         bossScheduleNotificationDetails,
         payload: payload.toJsonPayload(),
       );

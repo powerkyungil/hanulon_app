@@ -18,11 +18,13 @@ import '../../../core/widgets/error_view.dart';
 import '../../../core/widgets/status_tag.dart';
 import '../../auth/application/auth_controller.dart';
 import '../../auth/domain/user_role.dart';
+import '../application/invasion_server_controller.dart';
 import '../application/schedule_controller.dart';
 import '../data/schedule_repository.dart';
 import '../domain/boss_definition.dart';
 import '../domain/boss_schedule.dart';
 import '../domain/boss_time_parser.dart';
+import '../domain/invasion_server.dart';
 import '../domain/ocr_result.dart';
 
 enum _InputMode { direct, exact, screenshot }
@@ -38,8 +40,9 @@ class ScheduleCreateScreen extends ConsumerStatefulWidget {
 class _ScheduleCreateScreenState extends ConsumerState<ScheduleCreateScreen> {
   final Map<String, TextEditingController> _baseControllers =
       <String, TextEditingController>{};
-  final Map<int, TextEditingController> _bossControllers =
-      <int, TextEditingController>{};
+  // 침공 보스는 서버마다 입력 상태가 따로 있으므로 키에 서버 번호를 포함한다.
+  final Map<String, TextEditingController> _bossControllers =
+      <String, TextEditingController>{};
   _InputMode _mode = _InputMode.direct;
   BossDefinition? _exactDefinition;
   DateTime _exactDate = DateTime.now();
@@ -56,6 +59,10 @@ class _ScheduleCreateScreenState extends ConsumerState<ScheduleCreateScreen> {
   List<_OcrCandidate> _ocrCandidates = const <_OcrCandidate>[];
   String _ocrTargetType = '본섭';
 
+  /// 침공 일정을 등록할 서버. 서버가 하나뿐이면 [_effectiveInvasionServer]가 null이다.
+  int _invasionServer = defaultInvasionServerSlot;
+  List<InvasionServer> _invasionServers = const <InvasionServer>[];
+
   @override
   void dispose() {
     for (final controller in _baseControllers.values) {
@@ -67,20 +74,47 @@ class _ScheduleCreateScreenState extends ConsumerState<ScheduleCreateScreen> {
     super.dispose();
   }
 
-  String _groupKey(BossDefinition definition) =>
-      '${definition.type}|${definition.region}';
+  /// 서버를 고를 수 있을 때만 침공 일정에 서버 번호를 보낸다.
+  int? get _effectiveInvasionServer =>
+      _invasionServers.length > 1 ? _invasionServer : null;
+
+  int? _serverFor(BossDefinition definition) =>
+      definition.type == invasionBossType ? _effectiveInvasionServer : null;
+
+  /// 1번 서버와 서버 미지정은 기존 초안 키(`type|region`)를 그대로 쓴다.
+  String _groupKey(BossDefinition definition) {
+    final server = _serverFor(definition);
+    final type = server != null && server > 1
+        ? '${definition.type}#$server'
+        : definition.type;
+    return '$type|${definition.region}';
+  }
+
+  String _bossKey(BossDefinition definition) =>
+      invasionServerKey(definition.id, _serverFor(definition));
+
+  TextEditingController _baseController(String key) =>
+      _baseControllers.putIfAbsent(key, TextEditingController.new);
+
+  TextEditingController _bossController(String key) =>
+      _bossControllers.putIfAbsent(key, TextEditingController.new);
+
+  void _syncInvasionServers(List<InvasionServer> servers) {
+    _invasionServers = servers;
+    if (servers.isNotEmpty &&
+        !servers.any((server) => server.slot == _invasionServer)) {
+      _invasionServer = servers.first.slot;
+    }
+  }
 
   void _ensureControllers(List<BossDefinition> definitions) {
     for (final definition in definitions.where((item) => !item.isFixed)) {
-      _baseControllers.putIfAbsent(
-        _groupKey(definition),
-        TextEditingController.new,
-      );
-      _bossControllers.putIfAbsent(definition.id, TextEditingController.new);
+      _baseController(_groupKey(definition));
+      _bossController(_bossKey(definition));
     }
     if (!_draftLoaded) {
       _draftLoaded = true;
-      unawaited(_loadDraft(definitions));
+      unawaited(_loadDraft());
     }
   }
 
@@ -89,7 +123,7 @@ class _ScheduleCreateScreenState extends ConsumerState<ScheduleCreateScreen> {
     return 'boss_schedule_draft_${now.year}-${now.month}-${now.day}';
   }
 
-  Future<void> _loadDraft(List<BossDefinition> definitions) async {
+  Future<void> _loadDraft() async {
     final preferences = await SharedPreferences.getInstance();
     final encoded = preferences.getString(_draftKey);
     if (encoded == null) return;
@@ -100,11 +134,10 @@ class _ScheduleCreateScreenState extends ConsumerState<ScheduleCreateScreen> {
       final bosses =
           json['bosses'] as Map<String, dynamic>? ?? <String, dynamic>{};
       for (final entry in bases.entries) {
-        _baseControllers[entry.key]?.text = entry.value.toString();
+        _baseController(entry.key).text = entry.value.toString();
       }
-      for (final definition in definitions) {
-        _bossControllers[definition.id]?.text =
-            bosses[definition.id.toString()]?.toString() ?? '';
+      for (final entry in bosses.entries) {
+        _bossController(entry.key).text = entry.value?.toString() ?? '';
       }
       if (mounted) setState(() {});
     } catch (_) {
@@ -121,7 +154,7 @@ class _ScheduleCreateScreenState extends ConsumerState<ScheduleCreateScreen> {
           (key, value) => MapEntry<String, String>(key, value.text),
         ),
         'bosses': _bossControllers.map(
-          (key, value) => MapEntry<String, String>(key.toString(), value.text),
+          (key, value) => MapEntry<String, String>(key, value.text),
         ),
       }),
     );
@@ -132,6 +165,10 @@ class _ScheduleCreateScreenState extends ConsumerState<ScheduleCreateScreen> {
     final definitionsState = ref.watch(bossDefinitionsProvider);
     final session = ref.watch(authControllerProvider).value;
     final overview = ref.watch(scheduleControllerProvider).value;
+    _syncInvasionServers(
+      ref.watch(invasionServerControllerProvider).value ??
+          const <InvasionServer>[],
+    );
     final role = session?.role ?? UserRole.unknown;
     final isMaster = role == UserRole.master;
     final canManageScheduleSettings = RoleGuard.canManageOperations(role);
@@ -192,6 +229,7 @@ class _ScheduleCreateScreenState extends ConsumerState<ScheduleCreateScreen> {
                   ),
                 ),
               ),
+              if (_invasionServers.length > 1) _buildInvasionServerSelector(),
               Expanded(
                 child: switch (_mode) {
                   _InputMode.direct => _buildDirectInput(
@@ -274,6 +312,11 @@ class _ScheduleCreateScreenState extends ConsumerState<ScheduleCreateScreen> {
                 Row(
                   children: <Widget>[
                     _buildTypeTag(type),
+                    if (type == invasionBossType &&
+                        _effectiveInvasionServer != null) ...<Widget>[
+                      const SizedBox(width: AppSpacing.space1),
+                      _buildInvasionServerTag(),
+                    ],
                     const SizedBox(width: AppSpacing.space2),
                     Text(
                       '${entries.length}개 지역 · $bossCount개 보스',
@@ -309,7 +352,7 @@ class _ScheduleCreateScreenState extends ConsumerState<ScheduleCreateScreen> {
                         ),
                         children: <Widget>[
                           TextField(
-                            controller: _baseControllers[entry.key],
+                            controller: _baseController(entry.key),
                             keyboardType: TextInputType.datetime,
                             decoration: const InputDecoration(
                               labelText: '기준 시각',
@@ -324,7 +367,9 @@ class _ScheduleCreateScreenState extends ConsumerState<ScheduleCreateScreen> {
                                 bottom: AppSpacing.space2,
                               ),
                               child: TextField(
-                                controller: _bossControllers[definition.id],
+                                controller: _bossController(
+                                  _bossKey(definition),
+                                ),
                                 keyboardType: TextInputType.text,
                                 decoration: InputDecoration(
                                   labelText: definition.boss,
@@ -385,6 +430,105 @@ class _ScheduleCreateScreenState extends ConsumerState<ScheduleCreateScreen> {
           ),
         ),
       ],
+    );
+  }
+
+  String get _selectedInvasionServerName =>
+      _invasionServers
+          .where((server) => server.slot == _invasionServer)
+          .firstOrNull
+          ?.name ??
+      '$invasionBossType$_invasionServer';
+
+  StatusTag _buildInvasionServerTag() {
+    final palette = context.appPalette;
+    return StatusTag(
+      key: const ValueKey<String>('schedule-create-invasion-server-tag'),
+      label: _selectedInvasionServerName,
+      foregroundColor: palette.bossInvasion,
+      backgroundColor: palette.bossInvasionSoft,
+    );
+  }
+
+  /// 등록 화면 상단에서 침공 서버를 한 번 고른다. 직접 입력·한 건·스크린샷 모두에 적용된다.
+  Widget _buildInvasionServerSelector() {
+    final palette = context.appPalette;
+    final scheme = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.screenHorizontal,
+        0,
+        AppSpacing.screenHorizontal,
+        AppSpacing.space3,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Text('침공 서버', style: AppTextStyles.label),
+          const SizedBox(height: AppSpacing.space2),
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: _invasionServers.map((server) {
+                final selected = server.slot == _invasionServer;
+                return Padding(
+                  padding: const EdgeInsets.only(right: AppSpacing.space2),
+                  child: ChoiceChip(
+                    key: ValueKey<String>(
+                      'schedule-create-invasion-server-${server.slot}',
+                    ),
+                    label: Text(server.name),
+                    selected: selected,
+                    showCheckmark: true,
+                    checkmarkColor: palette.primaryText,
+                    selectedColor: palette.primarySoft,
+                    labelStyle: AppTextStyles.label.copyWith(
+                      color: selected
+                          ? palette.primaryText
+                          : scheme.onSurfaceVariant,
+                      fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+                    ),
+                    side: BorderSide(
+                      color: selected
+                          ? palette.primaryText
+                          : palette.cardBorder,
+                    ),
+                    onSelected: _isBusy
+                        ? null
+                        : (_) => setState(() {
+                            _invasionServer = server.slot;
+                            _errorMessage = null;
+                          }),
+                  ),
+                );
+              }).toList(),
+            ),
+          ),
+          const SizedBox(height: AppSpacing.space1),
+          Text(
+            '침공 보스는 선택한 서버로 등록됩니다. 서버마다 입력값이 따로 저장됩니다.',
+            style: AppTextStyles.caption.copyWith(
+              color: scheme.onSurfaceVariant,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// 침공 보스면 선택한 서버를 붙인 일정을 만든다.
+  BossSchedule _scheduleFor(BossDefinition definition, int spawnTime) {
+    final server = _serverFor(definition);
+    return BossSchedule(
+      id: null,
+      bossDefinitionId: definition.id,
+      type: definition.type,
+      region: definition.region,
+      boss: definition.boss,
+      spawnTime: spawnTime,
+      isMung: false,
+      invasionServer: server,
+      invasionServerName: server == null ? null : _selectedInvasionServerName,
     );
   }
 
@@ -539,20 +683,29 @@ class _ScheduleCreateScreenState extends ConsumerState<ScheduleCreateScreen> {
       999,
     ).millisecondsSinceEpoch;
 
-    for (final entry in _baseControllers.entries) {
+    // 현재 선택한 침공 서버의 입력만 등록한다. 다른 서버의 입력은 초안으로 남는다.
+    final groups = <String, List<BossDefinition>>{};
+    for (final definition in definitions.where((item) => !item.isFixed)) {
+      groups
+          .putIfAbsent(_groupKey(definition), () => <BossDefinition>[])
+          .add(definition);
+    }
+    for (final entry in groups.entries) {
       if (groupKey != null && entry.key != groupKey) continue;
-      final definitionsInGroup = definitions.where(
-        (item) => !item.isFixed && _groupKey(item) == entry.key,
+      final hasInput = entry.value.any(
+        (definition) =>
+            _bossController(_bossKey(definition)).text.trim().isNotEmpty,
       );
-      final baseTime = _parseBaseTime(entry.value.text, now);
+      if (!hasInput) continue;
+      final baseTime = _parseBaseTime(_baseController(entry.key).text, now);
       if (baseTime == null) {
         setState(
           () => _errorMessage = '${entry.key.split('|').last} 기준 시각을 확인해 주세요.',
         );
         return;
       }
-      for (final definition in definitionsInGroup) {
-        final controller = _bossControllers[definition.id]!;
+      for (final definition in entry.value) {
+        final controller = _bossController(_bossKey(definition));
         if (controller.text.trim().isEmpty) continue;
         final remaining = BossTimeParser.parseRemaining(controller.text);
         if (remaining == null) {
@@ -564,17 +717,7 @@ class _ScheduleCreateScreenState extends ConsumerState<ScheduleCreateScreen> {
           excludedInvasion++;
           continue;
         }
-        schedules.add(
-          BossSchedule(
-            id: null,
-            bossDefinitionId: definition.id,
-            type: definition.type,
-            region: definition.region,
-            boss: definition.boss,
-            spawnTime: spawnTime,
-            isMung: false,
-          ),
-        );
+        schedules.add(_scheduleFor(definition, spawnTime));
       }
     }
 
@@ -600,19 +743,15 @@ class _ScheduleCreateScreenState extends ConsumerState<ScheduleCreateScreen> {
     try {
       await ref.read(scheduleControllerProvider.notifier).createMany(schedules);
       for (final schedule in schedules) {
-        final definitionId = schedule.bossDefinitionId;
-        if (definitionId != null) {
-          _bossControllers[definitionId]?.clear();
-        }
+        _bossControllers[schedule.definitionServerKey]?.clear();
       }
-      for (final entry in _baseControllers.entries) {
+      for (final entry in groups.entries) {
         if (groupKey == null || entry.key == groupKey) {
-          final hasRemaining = definitions.any(
+          final hasRemaining = entry.value.any(
             (definition) =>
-                _groupKey(definition) == entry.key &&
-                (_bossControllers[definition.id]?.text.isNotEmpty ?? false),
+                _bossController(_bossKey(definition)).text.isNotEmpty,
           );
-          if (!hasRemaining) entry.value.clear();
+          if (!hasRemaining) _baseController(entry.key).clear();
         }
       }
       await _saveDraft();
@@ -699,6 +838,14 @@ class _ScheduleCreateScreenState extends ConsumerState<ScheduleCreateScreen> {
               .toList(),
           onChanged: (value) => setState(() => _exactDefinition = value),
         ),
+        if (_exactDefinition?.type == invasionBossType &&
+            _effectiveInvasionServer != null) ...<Widget>[
+          const SizedBox(height: AppSpacing.space2),
+          Text(
+            '$_selectedInvasionServerName 서버로 등록합니다.',
+            style: AppTextStyles.caption,
+          ),
+        ],
         const SizedBox(height: AppSpacing.space4),
         Text('출현 시각', style: AppTextStyles.label),
         const SizedBox(height: AppSpacing.space2),
@@ -772,20 +919,15 @@ class _ScheduleCreateScreenState extends ConsumerState<ScheduleCreateScreen> {
       await ref
           .read(scheduleControllerProvider.notifier)
           .create(
-            BossSchedule(
-              id: null,
-              bossDefinitionId: definition.id,
-              type: definition.type,
-              region: definition.region,
-              boss: definition.boss,
-              spawnTime: SeoulDateTime.toEpochMilliseconds(
+            _scheduleFor(
+              definition,
+              SeoulDateTime.toEpochMilliseconds(
                 date: _exactDate,
                 time: TimeParts(
                   hour: _exactTime.hour,
                   minute: _exactTime.minute,
                 ),
               ),
-              isMung: false,
             ),
           );
       if (!mounted) return;
@@ -930,6 +1072,14 @@ class _ScheduleCreateScreenState extends ConsumerState<ScheduleCreateScreen> {
                 setState(() => _ocrTargetType = value.first);
               },
             ),
+            if (_ocrTargetType == invasionBossType &&
+                _effectiveInvasionServer != null) ...<Widget>[
+              const SizedBox(height: AppSpacing.space2),
+              Text(
+                '침공 일정은 $_selectedInvasionServerName 서버로 등록합니다.',
+                style: AppTextStyles.caption,
+              ),
+            ],
             const SizedBox(height: AppSpacing.space3),
             FilledButton(
               onPressed: _isBusy
@@ -1120,16 +1270,9 @@ class _ScheduleCreateScreenState extends ConsumerState<ScheduleCreateScreen> {
           ? target.first
           : null;
       if (definition == null) continue;
-      schedules['${definition.type}|${definition.region}|${definition.boss}'] =
-          BossSchedule(
-            id: null,
-            bossDefinitionId: definition.id,
-            type: definition.type,
-            region: definition.region,
-            boss: definition.boss,
-            spawnTime: candidate.spawnTime,
-            isMung: false,
-          );
+      // 같은 보스 정의·침공 서버는 한 건만 등록한다.
+      final schedule = _scheduleFor(definition, candidate.spawnTime);
+      schedules[schedule.definitionServerKey] = schedule;
     }
     if (schedules.isEmpty) {
       setState(() => _errorMessage = '$_ocrTargetType 목록에서 등록할 보스를 찾지 못했습니다.');

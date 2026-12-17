@@ -48,4 +48,56 @@ void main() {
     expect(restored?.bossDefinitionId, original.bossDefinitionId);
     expect(restored?.spawnTime, original.spawnTime);
   });
+
+  test('침공 서버 필드를 파싱하고 2번 이상 서버만 occurrence 키를 구분한다', () {
+    final payload = BossPushPayload.tryParse(<String, String>{
+      ...data,
+      'notificationKey': 'boss:1:7:s2:1787461500000:300',
+      'bossType': '침공',
+      'invasionServer': '2',
+      'invasionServerName': '빵글',
+    })!;
+
+    expect(payload.invasionServer, 2);
+    expect(payload.invasionServerName, '빵글');
+    expect(payload.invasionServerLabel, '빵글');
+    expect(payload.occurrenceKey, '7:s2:1787461500000:300');
+    expect(
+      payload.scheduleLocation,
+      '/schedule?bossDefinitionId=7&spawnTime=1787461500000&invasionServer=2',
+    );
+
+    final first = BossPushPayload.tryParse(<String, String>{
+      ...data,
+      'bossType': '침공',
+      'invasionServer': '1',
+      'invasionServerName': '강글',
+    })!;
+    expect(first.occurrenceKey, '7:1787461500000:300');
+
+    final restored = BossPushPayload.tryParseJson(payload.toJsonPayload())!;
+    expect(restored.invasionServer, 2);
+    expect(restored.invasionServerName, '빵글');
+  });
+
+  test('침공이 아닌 payload는 빈 침공 서버 값을 null로 처리한다', () {
+    final payload = BossPushPayload.tryParse(<String, String>{
+      ...data,
+      'invasionServer': '',
+      'invasionServerName': '',
+    })!;
+
+    expect(payload.invasionServer, isNull);
+    expect(payload.invasionServerName, isNull);
+    expect(payload.invasionServerLabel, isNull);
+    expect(payload.toData()['invasionServer'], '');
+  });
+
+  test('로컬 알림 문구에 서버 이름 접두사를 붙인다', () {
+    expect(
+      bossNotificationBody('침공 파르바 5분 전입니다.', '강글'),
+      '[강글] 침공 파르바 5분 전입니다.',
+    );
+    expect(bossNotificationBody('본섭 파르바 5분 전입니다.', null), '본섭 파르바 5분 전입니다.');
+  });
 }

@@ -312,7 +312,7 @@ flowchart TD
 - 현재 서버 시간과 마지막 동기화 시각
 - 보스 유형 필터: 공통, 본섭, 침공, 고정
 - 일반 보기/간략히 보기 전환
-- 일정 카드: 유형, 지역, 보스명, 출현 시각, 남은 시간, 멍 표시
+- 일정 카드: 유형, 지역, 보스명, 출현 시각, 남은 시간, 멍 표시. 침공 일정은 유형 옆에 침공 서버 이름(`invasionServerName`, 삭제된 서버는 `침공<번호>`)을 함께 표시한다.
 - 지난 보스와 다음 보스 강조
 - 30초 주기 동기화. 앱이 백그라운드에 있을 때 polling을 중지하고 복귀 시 즉시 새로고침
 - 일정 간 30분 이상 공백은 휴식 시간으로 표시
@@ -334,8 +334,16 @@ flowchart TD
   - 설정한 길드만 보스 목록에 `고정|공통|길던` 정의가 내려오며, 미설정 길드는 길던을 표시하지 않는다.
   - 바꾼 설정은 저장 시점 이후 회차부터 적용된다. 보스 정의의 `effectiveAt`(epoch ms)보다 이른 회차는 클라이언트가 현재 규칙으로 생성하지 않는다. 지난 회차와 투표는 서버가 당시 규칙으로 계산한다.
   - 저장 후 보스 목록·일정·투표를 다시 불러와 바로 반영한다.
+- 침공 서버 선택
+  - 보스 시간 입력 화면 상단에서 `GET /api/v1/invasion-servers`로 받은 침공 서버 하나를 고른다. 선택한 서버는 직접 입력·한 건·스크린샷(OCR) 모드의 침공 일정에 모두 적용되고, 등록·컷·멍·참여 요청에 `invasionServer`(번호)를 보낸다. 서버가 하나뿐이면 선택 UI를 숨기고 값을 생략한다(생략 시 1번).
+  - 같은 침공 보스도 서버마다 현재 일정이 따로 있으므로, 일정 목록과 입력 상태·초안·OCR 중복 판단의 키는 `bossDefinitionId`만이 아니라 `bossDefinitionId + invasionServer`로 구분한다. 1번 서버와 서버 미지정은 기존 키를 그대로 쓰고, 2~5번은 `<id>:s<번호>`를 쓴다. 직접 입력의 `전체 적용`은 현재 선택한 서버의 입력만 등록하고 다른 서버의 입력은 초안으로 남긴다.
+  - 유형 필터 `침공`은 모든 서버의 침공 일정을 함께 보여준다.
+- 침공 서버 관리 (`/invasion-servers`)
+  - 길드장·부길드장은 일정 화면 app bar의 관리 메뉴 `침공 서버 관리`로 진입해 침공 서버를 최대 5개까지 추가·이름 변경·삭제한다(예: 침공1→강글, 침공2→빵글). 5개면 추가 버튼을 비활성화한다. 일반 길드원·부주는 조회만 하며 관리 버튼을 숨긴다(최종 권한 검사는 백엔드).
+  - 오류 코드는 한국어 안내로 바꿔 표시하고, 이름 입력 실패 시 입력값을 유지한다. 변경에 성공하면 서버 목록·일정·투표 provider를 무효화해 다시 불러온다.
+  - 1번 서버는 삭제할 수 없고 이름만 바꿀 수 있다. 서버를 삭제하면 그 서버의 현재 일정이 함께 지워지지만 투표 이력과 참여 기록은 남는다는 점을 확인 다이얼로그에 표시한다.
 - 참여 보스 설정
-  - 본섭·침공 유형을 구분해 참여 버튼을 노출할 보스 선택
+  - 본섭·침공 유형을 구분해 참여 버튼을 노출할 보스 선택. 침공 보스를 대상으로 지정하면 모든 침공 서버의 해당 보스가 대상이 된다.
   - 보스명 대신 `bossDefinitionId`로 저장해 같은 이름의 서로 다른 유형·지역 보스를 독립 설정
 
 #### 일정 액션
@@ -561,6 +569,7 @@ Flutter 1차 구현은 기존 V1이 아닌 안정적인 V2 API를 사용한다.
 | 사용자 | `GET /api/users`, `PUT /api/admin/users/:id/role`, `PUT /api/admin/guild/master`, `PUT /api/admin/users/:id/reset-password`, `DELETE /api/admin/users/:id` |
 | 공통 | `GET /api/time`, `GET/POST /api/settings`, `GET/POST /api/invites` |
 | 보스 정의 | `GET /api/v1/bosses` (서버 고정 목록, 조회 전용) |
+| 침공 서버 | `GET /api/v1/invasion-servers`, `POST` 같은 경로 `{ "name" }`, `PATCH /api/v1/invasion-servers/:slot` `{ "name" }`, `DELETE /api/v1/invasion-servers/:slot` (변경은 MASTER·ADMIN) |
 | 길던 일정 | `GET /api/v1/guild/fixed-schedules/guild-dungeon` (미설정 시 `data: null`), `PUT` 같은 경로 `{ "dayOfWeek": 1~7, "timeText": "HH:mm:ss" }` (MASTER·ADMIN) |
 | 보스 일정 | `GET/POST /api/schedules`, `DELETE /api/schedules/:id`, `DELETE /api/schedules-all`, `POST /api/schedules/cut`, `POST /api/schedules/mung` |
 | OCR | `GET /api/ocr/templates`, `POST /api/ocr/boss-schedule` |
@@ -615,6 +624,15 @@ Flutter 1차 구현은 기존 V1이 아닌 안정적인 V2 API를 사용한다.
 - 보스 정의 초기화 후에도 참여 대상과 투표 이력은 안정적인 보스 식별 키로 보존한다.
 - 일정 변경 성공 후 기존 schedule controller의 투표 provider 무효화로 재조회한다. 프론트에서 보스명이나 가까운 출현 시각을 기준으로 별도 중복 제거하지 않는다. 시간은 epoch milliseconds, 날짜는 Asia/Seoul 기준을 유지한다.
 - 기존 중복 이력은 변경 원인을 추정해 자동 정리하지 않는다. 이번 동기화 정책은 적용 이후의 일정 변경부터 사용한다.
+
+#### 침공 서버 계약
+
+- 서버는 `{ "slot": 1~5, "name": "강글" }`이다. 일정·투표는 번호로 연결되므로 이름을 바꿔도 기존 기록이 유지되며, 화면에는 응답의 `invasionServerName`을 표시한다.
+- 일정 등록(`POST /api/schedules` 배열 항목, `POST /api/v1/schedules`의 `schedules` 항목), 컷, 멍, 일정 참여 토글 body에 선택 필드 `invasionServer`를 보낸다. 침공 외 보스에는 보내지 않는다(`422 INVASION_SERVER_NOT_ALLOWED`). 없는 서버는 `404 INVASION_SERVER_NOT_FOUND`다.
+- 일정(`/api/schedules`, `/api/v1/schedules`)과 보스 투표(`/api/v1/boss-votes`) 응답의 각 항목에 `invasionServer`(침공이 아니면 `null`)와 `invasionServerName`(삭제된 서버면 `null`)이 추가된다.
+- 침공 2~5번 서버의 일정 voteKey는 `침공#<slot>|region|boss|spawnTime`이다. 1번 서버와 침공이 아닌 보스는 기존 `type|region|boss|spawnTime` 형식을 유지한다. 투표 응답(`/api/v1/boss-votes`)은 voteKey를 내려주므로 그 값을 그대로 쓴다. 일정 응답에는 voteKey가 없으므로 클라이언트(`BossSchedule.voteKey`)가 이 규칙대로 만들어 참여자·마감 상태(`participants`, `participation-states`)와 매칭한다. 경로에 넣을 때 `#`이 포함되므로 반드시 URL 인코딩한다(`ApiPaths.voteParticipation`).
+- 화면에서는 침공 일정·투표의 유형 태그 옆에 서버 이름을 표시하고, `invasionServerName`이 `null`(삭제된 서버)이면 `침공<번호>`로 표시한다.
+- 오류 코드: `INVASION_SERVER_LIMIT`(409, 5개 초과), `INVASION_SERVER_NAME_DUPLICATED`(409), `INVASION_SERVER_NAME_INVALID`(422, 1~20자·`|` 금지), `INVASION_SERVER_DEFAULT_REQUIRED`(409, 1번 삭제 시도), `INVASION_SERVER_NOT_FOUND`(404).
 
 #### 보스 투표 직접 삭제 계약
 
@@ -677,13 +695,15 @@ Content-Type: application/json
   "bossDefinitionId": "7",
   "bossType": "필드",
   "region": "미드가르드",
+  "invasionServer": "",
+  "invasionServerName": "",
   "boss": "파르바",
   "spawnTime": "1787461500000",
   "leadSeconds": "300"
 }
 ```
 
-`leadSeconds`는 `300`, `60`, `0` 중 하나이며 고정 일정은 별도 DB 일정 row가 없으므로 `scheduleId`가 빈 문자열이다. Android 프로젝트에는 중요도가 높은 `boss_schedule_alerts` notification channel을 앱 시작 시 생성해야 한다. 기존 로컬 알림과 FCM을 함께 운영하는 전환 기간에는 `notificationKey`를 로컬 저장소의 최근 처리 키와 비교해 같은 occurrence·시점 알림을 한 번만 표시한다. 알림 탭 시 일정 화면으로 이동한 뒤 `bossDefinitionId`와 `spawnTime`을 기준으로 최신 목록을 다시 조회한다.
+침공 일정 알림은 `invasionServer`에 서버 번호, `invasionServerName`에 서버 이름이 들어가고(침공 외에는 빈 문자열), body 앞부분이 `[강글] 파르바 5분 후 출현합니다.`처럼 서버 이름으로 표시된다. 2~5번 서버의 `notificationKey`에는 `s<번호>`가 추가된다(예: `boss:1:7:s2:1787461500000:300`). `leadSeconds`는 `300`, `60`, `0` 중 하나이며 고정 일정은 별도 DB 일정 row가 없으므로 `scheduleId`가 빈 문자열이다. Android 프로젝트에는 중요도가 높은 `boss_schedule_alerts` notification channel을 앱 시작 시 생성해야 한다. 기존 로컬 알림과 FCM을 함께 운영하는 전환 기간에는 `notificationKey`를 로컬 저장소의 최근 처리 키와 비교해 같은 occurrence·시점 알림을 한 번만 표시한다. 알림 탭 시 일정 화면으로 이동한 뒤 `bossDefinitionId`와 `spawnTime`을 기준으로 최신 목록을 다시 조회한다.
 
 Flutter 구현 경계는 다음을 따른다.
 
@@ -692,7 +712,8 @@ Flutter 구현 경계는 다음을 따른다.
 - 앱 시작 시 Firebase와 백그라운드 handler를 초기화하고 `boss_schedule_alerts` 채널을 명시적으로 생성한 뒤 Android 13 이상의 알림 권한을 요청한다.
 - 인증 controller는 access token 저장 후 비동기로 토큰 등록을 요청한다. 등록 실패는 로그인·세션 복원을 실패시키지 않으며 10초, 1분, 5분 간격으로 재시도한다.
 - `onTokenRefresh`는 인증된 세션에서 동일 deviceId로 새 토큰을 등록하고, 로그아웃은 access token을 지우기 전에 현재 FCM 토큰 삭제를 먼저 시도한다.
-- 최근 notificationKey와 `bossDefinitionId:spawnTime:leadSeconds` occurrence 키를 각각 최대 100개 보존한다. FCM과 기존 로컬 알림의 키 형식이 달라도 occurrence가 같으면 한 번만 표시한다.
+- 최근 notificationKey와 `bossDefinitionId:spawnTime:leadSeconds` occurrence 키를 각각 최대 100개 보존한다. 침공 서버가 여러 개면 같은 보스가 같은 시각에 서버별로 출현할 수 있으므로, 2~5번 서버는 occurrence 키를 `bossDefinitionId:s<번호>:spawnTime:leadSeconds`로 구분한다. 1번 서버와 침공이 아닌 보스는 기존 키를 그대로 써서 호환한다. FCM과 기존 로컬 알림의 키 형식이 달라도 occurrence가 같으면 한 번만 표시한다.
+- 로컬 알림 문구도 FCM과 같이 `[강글] ...`처럼 서버 이름 접두사를 붙이고, 음성(TTS)은 `침공 강글 파르바 5분 전입니다.`처럼 서버 이름을 함께 읽는다. 2~5번 서버 알림을 탭하면 `/schedule?...&invasionServer=<번호>`로 이동해 해당 서버 일정으로 스크롤한다.
 - 백그라운드 handler는 수신 키를 최근 처리 목록에 반영하고 중복이 아니며 음성 설정이 켜져 있으면 `flutter_tts`로 notification body를 읽는다. Android 시스템은 notification payload도 표시하며, TTS 실패 시에도 알림 표시는 유지한다. 포그라운드에서는 앱이 로컬 알림과 TTS로 표시한다.
 - 알림 탭은 `/schedule?bossDefinitionId=...&spawnTime=...`로 이동해 목록 provider를 무효화하고 재조회한다. 고정 보스는 `scheduleId`에 의존하지 않는다.
 - FCM registration token, access token, Authorization header와 payload의 사용자 관련 값은 로그에 출력하지 않는다.

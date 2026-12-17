@@ -34,6 +34,7 @@ Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
             bossType: payload.bossType,
             boss: payload.boss,
             leadSeconds: payload.leadSeconds,
+            invasionServerName: payload.invasionServerLabel,
           )
         : notificationBody;
     await speakBossScheduleMessage(
@@ -227,8 +228,10 @@ class PushNotificationService implements PushTokenLifecycle {
   }
 
   static String _fallbackBody(BossPushPayload payload) {
-    if (payload.leadSeconds == 0) return '${payload.boss} 출현 시간입니다.';
-    return '${payload.boss} 출현 ${payload.leadSeconds ~/ 60}분 전입니다.';
+    final message = payload.leadSeconds == 0
+        ? '${payload.boss} 출현 시간입니다.'
+        : '${payload.boss} 출현 ${payload.leadSeconds ~/ 60}분 전입니다.';
+    return bossNotificationBody(message, payload.invasionServerLabel);
   }
 
   Future<void> dispose() async {

@@ -4,13 +4,19 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 const bossScheduleVoiceEnabledStorageKey = 'boss_schedule_voice_enabled';
 
+/// 침공 서버 이름이 있으면 `침공 강글 파르바 5분 전입니다.`처럼 함께 읽는다.
 String bossScheduleVoiceMessage({
   required String bossType,
   required String boss,
   required int leadSeconds,
+  String? invasionServerName,
 }) {
-  if (leadSeconds == 0) return '$bossType $boss 타임입니다.';
-  return '$bossType $boss ${leadSeconds ~/ 60}분 전입니다.';
+  final server = invasionServerName?.trim() ?? '';
+  final subject = server.isEmpty
+      ? '$bossType $boss'
+      : '$bossType $server $boss';
+  if (leadSeconds == 0) return '$subject 타임입니다.';
+  return '$subject ${leadSeconds ~/ 60}분 전입니다.';
 }
 
 Future<bool> isBossScheduleVoiceEnabled() async {

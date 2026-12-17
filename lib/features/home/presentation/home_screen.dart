@@ -524,6 +524,17 @@ class _NextBossCard extends StatelessWidget {
                 foregroundColor: colors.$1,
                 backgroundColor: colors.$2,
               ),
+              if (schedule.invasionServerLabel case final server?) ...<Widget>[
+                const SizedBox(width: AppSpacing.space1),
+                Flexible(
+                  child: StatusTag(
+                    key: const ValueKey<String>('home-next-invasion-server'),
+                    label: server,
+                    foregroundColor: colors.$1,
+                    backgroundColor: colors.$2,
+                  ),
+                ),
+              ],
               const Spacer(),
               if (isTarget)
                 Text(
