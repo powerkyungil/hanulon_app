@@ -28,6 +28,7 @@ import '../../auth/domain/user_role.dart';
 import '../../characters/application/character_target_controller.dart';
 import '../../characters/presentation/character_target_selector.dart';
 import '../application/schedule_alert_service.dart';
+import '../domain/invasion_server.dart';
 import '../application/schedule_controller.dart';
 import '../domain/boss_schedule.dart';
 import '../domain/schedule_overview.dart';
@@ -38,11 +39,15 @@ class ScheduleScreen extends ConsumerStatefulWidget {
   const ScheduleScreen({
     this.targetBossDefinitionId,
     this.targetSpawnTime,
+    this.targetInvasionServer,
     super.key,
   });
 
   final int? targetBossDefinitionId;
   final int? targetSpawnTime;
+
+  /// 알림에서 들어온 침공 일정의 서버 번호. 1번이거나 침공이 아니면 null.
+  final int? targetInvasionServer;
 
   @override
   ConsumerState<ScheduleScreen> createState() => _ScheduleScreenState();
@@ -114,11 +119,27 @@ class _ScheduleScreenState extends ConsumerState<ScheduleScreen>
         }
         final bossDefinitionId = schedule.bossDefinitionId;
         if (bossDefinitionId == null) continue;
-        final key = '$bossDefinitionId:${schedule.spawnTime}:$target';
-        final message = bossScheduleVoiceMessage(
+        final invasionServer = schedule.isInvasion
+            ? schedule.invasionServer
+            : null;
+        // 같은 침공 보스가 서버별로 같은 시각에 나올 수 있어 서버 번호를 키에 넣는다.
+        final key = bossOccurrenceKey(
+          bossDefinitionId: bossDefinitionId,
+          invasionServer: invasionServer,
+          spawnTime: schedule.spawnTime,
+          leadSeconds: target,
+        );
+        // 알림 문구는 서비스가 `[서버]` 접두사를 붙이고, 음성은 서버 이름을 함께 읽는다.
+        final notificationMessage = bossScheduleVoiceMessage(
           bossType: schedule.type,
           boss: schedule.boss,
           leadSeconds: target,
+        );
+        final voiceMessage = bossScheduleVoiceMessage(
+          bossType: schedule.type,
+          boss: schedule.boss,
+          leadSeconds: target,
+          invasionServerName: schedule.invasionServerLabel,
         );
 
         if (_sentPushKeys.add(key)) {
@@ -133,13 +154,15 @@ class _ScheduleScreenState extends ConsumerState<ScheduleScreen>
                   boss: schedule.boss,
                   spawnTime: schedule.spawnTime,
                   leadSeconds: target,
-                  message: message,
+                  message: notificationMessage,
+                  invasionServer: invasionServer,
+                  invasionServerName: schedule.invasionServerLabel,
                 ),
           );
         }
 
         if (_voiceEnabled && _playedVoiceKeys.add(key)) {
-          unawaited(ref.read(scheduleAlertServiceProvider).speak(message));
+          unawaited(ref.read(scheduleAlertServiceProvider).speak(voiceMessage));
         }
       }
     }
@@ -185,6 +208,9 @@ class _ScheduleScreenState extends ConsumerState<ScheduleScreen>
     final canOperateSchedules =
         session?.isMemberDeputy != true && RoleGuard.canOperateSchedules(role);
     final canManageSchedules = RoleGuard.canManageOperations(role);
+    final canManageInvasionServers =
+        session?.isDelegated != true &&
+        RoleGuard.canManageInvasionServers(role);
 
     ref.listen(scheduleControllerProvider, (previous, next) {
       final error = next.error;
@@ -236,6 +262,9 @@ class _ScheduleScreenState extends ConsumerState<ScheduleScreen>
             PopupMenuButton<String>(
               tooltip: '일정 관리',
               onSelected: (value) {
+                if (value == 'invasion_servers') {
+                  context.push('/invasion-servers');
+                }
                 if (value == 'clear') _deleteAll();
                 if (value == 'voice_test') {
                   ref
@@ -243,9 +272,14 @@ class _ScheduleScreenState extends ConsumerState<ScheduleScreen>
                       .speak('보스 스케줄 음성 테스트입니다.');
                 }
               },
-              itemBuilder: (_) => const <PopupMenuEntry<String>>[
-                PopupMenuItem(value: 'voice_test', child: Text('음성 테스트')),
-                PopupMenuItem(value: 'clear', child: Text('전체 초기화')),
+              itemBuilder: (_) => <PopupMenuEntry<String>>[
+                if (canManageInvasionServers)
+                  const PopupMenuItem(
+                    value: 'invasion_servers',
+                    child: Text('침공 서버 관리'),
+                  ),
+                const PopupMenuItem(value: 'voice_test', child: Text('음성 테스트')),
+                const PopupMenuItem(value: 'clear', child: Text('전체 초기화')),
               ],
             ),
           const SizedBox(width: AppSpacing.space1),
@@ -462,9 +496,14 @@ class _ScheduleScreenState extends ConsumerState<ScheduleScreen>
     final targetBossDefinitionId = widget.targetBossDefinitionId;
     final targetSpawnTime = widget.targetSpawnTime;
     if (targetBossDefinitionId != null && targetSpawnTime != null) {
+      final targetServerKey = invasionServerKey(
+        targetBossDefinitionId,
+        widget.targetInvasionServer,
+      );
       for (final schedule in schedules) {
         if (schedule.bossDefinitionId == targetBossDefinitionId &&
-            schedule.spawnTime == targetSpawnTime) {
+            schedule.spawnTime == targetSpawnTime &&
+            schedule.definitionServerKey == targetServerKey) {
           return schedule;
         }
       }
@@ -585,13 +624,17 @@ class _ScheduleScreenState extends ConsumerState<ScheduleScreen>
   }
 
   Future<void> _cut(BossSchedule schedule) async {
-    if (schedule.type == '침공') {
+    if (schedule.isInvasion) {
+      // 침공 종료는 서버별 일정 행(id)을 지우므로 다른 서버 일정에는 영향이 없다.
       if (schedule.id != null) {
+        final server = schedule.invasionServerLabel;
         await _runAction(
           () => ref
               .read(scheduleControllerProvider.notifier)
               .deleteSchedule(schedule.id!),
-          '${schedule.boss} 침공 일정을 종료했습니다.',
+          server == null
+              ? '${schedule.boss} 침공 일정을 종료했습니다.'
+              : '[$server] ${schedule.boss} 침공 일정을 종료했습니다.',
         );
       }
       return;
@@ -648,7 +691,11 @@ class _ScheduleScreenState extends ConsumerState<ScheduleScreen>
               Text(schedule.boss, style: AppTextStyles.sectionTitle),
               const SizedBox(height: AppSpacing.space1),
               Text(
-                '${schedule.region} · ${SeoulDateTime.formatDateTime(schedule.spawnTime)}',
+                <String>[
+                  ?schedule.invasionServerLabel,
+                  schedule.region,
+                  SeoulDateTime.formatDateTime(schedule.spawnTime),
+                ].join(' · '),
                 style: AppTextStyles.label,
               ),
               if (joined) ...<Widget>[
@@ -683,10 +730,10 @@ class _ScheduleScreenState extends ConsumerState<ScheduleScreen>
                           Navigator.of(sheetContext).pop();
                           _cut(schedule);
                         },
-                        child: Text(schedule.type == '침공' ? '침공 종료' : '컷'),
+                        child: Text(schedule.isInvasion ? '침공 종료' : '컷'),
                       ),
                     ),
-                    if (isPast && schedule.type != '침공') ...<Widget>[
+                    if (isPast && !schedule.isInvasion) ...<Widget>[
                       const SizedBox(width: AppSpacing.space2),
                       Expanded(
                         child: OutlinedButton(
@@ -915,6 +962,10 @@ class _ScheduleCard extends StatelessWidget {
             ),
             const SizedBox(width: AppSpacing.space2),
             _typeTag(palette),
+            if (schedule.invasionServerLabel != null) ...<Widget>[
+              const SizedBox(width: AppSpacing.space1),
+              Flexible(child: _invasionServerTag(palette)),
+            ],
             if (schedule.isMung) ...<Widget>[
               const SizedBox(width: AppSpacing.space1),
               _mungTag(palette),
@@ -1113,6 +1164,8 @@ class _ScheduleCard extends StatelessWidget {
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: <Widget>[
                   _typeTag(palette),
+                  if (schedule.invasionServerLabel != null)
+                    _invasionServerTag(palette),
                   if (isPast)
                     StatusTag(
                       label: '지남',
@@ -1199,6 +1252,17 @@ class _ScheduleCard extends StatelessWidget {
     return StatusTag(
       key: ValueKey<String>('schedule-type-${schedule.voteKey}'),
       label: schedule.type,
+      foregroundColor: colors.$1,
+      backgroundColor: colors.$2,
+    );
+  }
+
+  /// 침공 일정의 서버 이름. 유형 태그 옆에 같은 침공 색으로 표시한다.
+  Widget _invasionServerTag(AppThemePalette palette) {
+    final colors = bossTypeColors(palette, invasionBossType);
+    return StatusTag(
+      key: ValueKey<String>('schedule-invasion-server-${schedule.voteKey}'),
+      label: schedule.invasionServerLabel!,
       foregroundColor: colors.$1,
       backgroundColor: colors.$2,
     );

@@ -18,6 +18,18 @@ void main() {
     );
   });
 
+  test('침공 서버 이름을 보스명 앞에 함께 읽는다', () {
+    expect(
+      bossScheduleVoiceMessage(
+        bossType: '침공',
+        boss: '파르바',
+        leadSeconds: 60,
+        invasionServerName: '강글',
+      ),
+      '침공 강글 파르바 1분 전입니다.',
+    );
+  });
+
   test('음성 설정 기본값은 켜짐이고 저장된 끄기를 존중한다', () async {
     expect(await isBossScheduleVoiceEnabled(), isTrue);
 

@@ -56,6 +56,8 @@ class ApiBossVoteRepository
           isBlessed: json['isBlessed'] == true,
           isManual: json['isManual'] == true,
           isHistory: json['isHistory'] == true,
+          invasionServer: _optionalInt(json['invasionServer']),
+          invasionServerName: _nullableString(json['invasionServerName']),
         );
       }).toList()..sort((a, b) => a.spawnTime.compareTo(b.spawnTime)),
     );

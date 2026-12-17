@@ -551,6 +551,13 @@ class _VoteCard extends StatelessWidget {
                 foregroundColor: colors.$1,
                 backgroundColor: colors.$2,
               ),
+              if (item.invasionServerLabel case final server?)
+                StatusTag(
+                  key: ValueKey<String>('vote-invasion-server-${item.voteKey}'),
+                  label: server,
+                  foregroundColor: colors.$1,
+                  backgroundColor: colors.$2,
+                ),
               if (item.isBlessed)
                 StatusTag(
                   label: '축 보스',

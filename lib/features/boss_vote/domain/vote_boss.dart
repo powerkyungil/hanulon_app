@@ -1,3 +1,4 @@
+import '../../schedule/domain/invasion_server.dart';
 import 'vote_participant.dart';
 
 class VoteBoss {
@@ -14,6 +15,8 @@ class VoteBoss {
     required this.isBlessed,
     required this.isManual,
     required this.isHistory,
+    this.invasionServer,
+    this.invasionServerName,
   });
 
   final int? id;
@@ -28,4 +31,16 @@ class VoteBoss {
   final bool isBlessed;
   final bool isManual;
   final bool isHistory;
+
+  /// 침공 서버 번호. 침공이 아니면 null.
+  final int? invasionServer;
+
+  /// 침공 서버 이름. 삭제된 서버면 null.
+  final String? invasionServerName;
+
+  /// 화면에 표시할 침공 서버 이름. 침공이 아니면 null.
+  String? get invasionServerLabel => invasionServerDisplayName(
+    slot: type == invasionBossType ? invasionServer : null,
+    name: invasionServerName,
+  );
 }

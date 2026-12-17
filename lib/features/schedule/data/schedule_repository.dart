@@ -14,6 +14,14 @@ import '../domain/ocr_result.dart';
 import '../domain/schedule_overview.dart';
 import '../domain/schedule_participant.dart';
 
+/// 침공 보스에 서버를 지정한 경우에만 `invasionServer`를 보낸다.
+/// 침공이 아닌 보스에 보내면 백엔드가 `422 INVASION_SERVER_NOT_ALLOWED`로 거절한다.
+Map<String, dynamic> invasionServerBody(BossSchedule schedule) {
+  final server = schedule.invasionServer;
+  if (!schedule.isInvasion || server == null) return const <String, dynamic>{};
+  return <String, dynamic>{'invasionServer': server};
+}
+
 abstract interface class ScheduleRepository {
   Future<ScheduleOverview> fetchOverview();
 
@@ -222,6 +230,7 @@ class ApiScheduleRepository
                 'boss': item.boss,
                 'bossDefinitionId': item.bossDefinitionId,
                 'spawnTime': item.spawnTime,
+                ...invasionServerBody(item),
               },
             )
             .toList(),
@@ -238,6 +247,7 @@ class ApiScheduleRepository
         'type': schedule.type,
         'region': schedule.region,
         'boss': schedule.boss,
+        ...invasionServerBody(schedule),
       },
       decode: (_) {},
     );
@@ -252,6 +262,7 @@ class ApiScheduleRepository
         'region': schedule.region,
         'boss': schedule.boss,
         'currentSpawnTime': schedule.spawnTime,
+        ...invasionServerBody(schedule),
       },
       decode: (_) {},
     );
@@ -283,6 +294,7 @@ class ApiScheduleRepository
         'type': schedule.type,
         'region': schedule.region,
         'spawnTime': schedule.spawnTime,
+        ...invasionServerBody(schedule),
         if (characterKey != null) 'characterKey': characterKey,
       },
       decode: (data) {
@@ -309,6 +321,8 @@ class ApiScheduleRepository
         isMung:
             json['isMung'] == true || _requiredInt(json['is_mung'] ?? 0) == 1,
         isFixed: json['isFixed'] == true || json['type'] == '고정',
+        invasionServer: _optionalInt(json['invasionServer']),
+        invasionServerName: _nullableString(json['invasionServerName']),
       );
     }).toList()..sort((a, b) => a.spawnTime.compareTo(b.spawnTime));
   }

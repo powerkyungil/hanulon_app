@@ -36,6 +36,9 @@ abstract final class RoleGuard {
   /// 길던 요일·시각 설정은 길드장과 부길드장(운영진)만 할 수 있다.
   static bool canManageGuildDungeon(UserRole role) => isStaff(role);
 
+  /// 침공 서버 추가·이름 변경·삭제는 길드장과 부길드장만 할 수 있다. 조회는 모두 가능하다.
+  static bool canManageInvasionServers(UserRole role) => isStaff(role);
+
   static bool canManageNotices(UserRole role) => isStaff(role);
 
   static bool canManageCollections(UserRole role) => isStaff(role);
